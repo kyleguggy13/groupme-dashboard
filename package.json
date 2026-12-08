@@ -12,8 +12,6 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.2.8",
-    "@fontsource-variable/inter": "^5.2.8",
     "@streamparser/json": "^0.0.22",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.57.4",

@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Heart, MessageCircle, Sparkles, Trophy } from "lucide-react";
-import { ActivityChart, ReactionDonut } from "@/components/charts";
+import { ChevronLeft, Heart, MessageCircle, Sparkles, Trophy } from "lucide-react";
+import { ActivityChart } from "@/components/activity-chart";
 import { Avatar } from "@/components/avatar";
+import { BarList } from "@/components/bar-list";
+import { SectionHeading } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { getDashboardData } from "@/lib/dashboard-data";
-import { compactNumber, formatRate } from "@/lib/format";
+import { getDashboardData, REACTION_COLORS } from "@/lib/dashboard-data";
+import { compactNumber, formatRate, topPercent } from "@/lib/format";
 import { getViewer } from "@/lib/auth";
+import { withPeriodSelection } from "@/lib/period-link";
 
 export default async function MemberPage({ params, searchParams }: { params: Promise<{ memberId: string }>; searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const viewer = await getViewer();
@@ -14,7 +18,33 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const data = await getDashboardData(viewer, period, from, to, memberId, "member");
   const member = data.members.find((item) => item.id === memberId);
   if (!member) notFound();
-  const colors=["#ff6b72","#7868e6","#ffad5b","#51c9a5"];
-  const reactions=Object.entries(member.reactions).map(([name,value],index)=>({name,value,color:colors[index%colors.length]}));
-  return <div className="page-wrap"><article className="profile-hero card"><Avatar name={member.name} initials={member.initials} color={member.color} size="xl"/><h1>{member.name}</h1><p>Member of {viewer.groupName}</p><span className="profile-badge">Top {Math.max(1, Math.round(member.rank / data.members.length * 100))}% chatter</span></article><section className="stats-grid"><StatCard label="Message rank" value={`#${member.rank}`} icon={Trophy} tone="yellow"/><StatCard label="Messages" value={compactNumber(member.messages)} icon={MessageCircle}/><StatCard label="Favorites" value={compactNumber(member.favorites)} icon={Heart} tone="coral"/><StatCard label="Favs / message" value={formatRate(member.favoriteRate)} icon={Sparkles} tone="mint"/></section><section className="section"><div className="section-heading"><div><span className="eyebrow">Their rhythm</span><h2>Activity over time</h2></div></div><div className="dashboard-grid"><ActivityChart data={data.trend} showFavorites={false}/><ReactionDonut data={reactions}/></div></section></div>;
+  const reactions = Object.entries(member.reactions)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([label, value], index) => ({ label, value, color: REACTION_COLORS[index % REACTION_COLORS.length] }));
+
+  return (
+    <div className="page-wrap">
+      <Link className="back-link" href={withPeriodSelection("/people", { period, from, to })}><ChevronLeft size={17} aria-hidden="true" />People</Link>
+      <article className="profile-hero card">
+        <Avatar name={member.name} initials={member.initials} color={member.color} size="xl" />
+        <h1>{member.name}</h1>
+        <p>{data.activePeriodShortLabel} in {viewer.groupName}</p>
+        <span className="profile-badge">Top {topPercent(member.rank, data.members.length)}% chatter</span>
+      </article>
+      <section className="stats-grid" aria-label={`${member.name}'s stats`}>
+        <StatCard label="Message rank" value={`#${member.rank}`} icon={Trophy} tone="yellow" />
+        <StatCard label="Messages" value={compactNumber(member.messages)} icon={MessageCircle} />
+        <StatCard label="Favorites received" value={compactNumber(member.favorites)} icon={Heart} tone="coral" />
+        <StatCard label="Favs / message" value={formatRate(member.favoriteRate)} icon={Sparkles} tone="mint" />
+      </section>
+      <section className="section">
+        <SectionHeading eyebrow="Their rhythm" title="Activity over time" />
+        <div className="dashboard-grid">
+          <ActivityChart data={data.trend} showFavorites={false} />
+          <BarList title="Reactions received" items={reactions} emptyText="No reactions in this period." />
+        </div>
+      </section>
+    </div>
+  );
 }

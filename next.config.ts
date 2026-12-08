@@ -3,6 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: {
+    // Dashboard data only changes when an import is finalized, so revisiting a tab or
+    // period within five minutes reuses the client router cache instead of refetching.
+    // The import wizard calls router.refresh() after finalizing to clear it.
+    staleTimes: { dynamic: 300 },
+  },
+  images: {
+    // Google profile photos from Supabase Auth user metadata.
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+  },
   async headers() {
     return [
       {

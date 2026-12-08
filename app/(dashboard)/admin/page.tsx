@@ -12,8 +12,7 @@ export const metadata = { title: "Admin & settings" };
 
 export default async function AdminPage() {
   const viewer = await getViewer();
-  const accessMembers = await getAccessMembers(viewer);
-  const sourceMembers = await getSourceMembers(viewer);
+  const [accessMembers, sourceMembers] = await Promise.all([getAccessMembers(viewer), getSourceMembers(viewer)]);
   const canAdmin = viewer.role === "owner" || viewer.role === "admin";
   return (
     <div className="page-wrap">

@@ -45,6 +45,8 @@ export interface GroupHistoryEvent {
 export interface DashboardData {
   availableYears: number[];
   activePeriodLabel: string;
+  /** Compact period label, e.g. "2026", "All time" or a formatted custom range. */
+  activePeriodShortLabel: string;
   summary: {
     messages: number;
     favorites: number;
@@ -56,7 +58,8 @@ export interface DashboardData {
   trend: TrendPoint[];
   history: GroupHistoryEvent[];
   reactions: Array<{ name: string; value: number; color: string }>;
-  lastImportedAt: string;
+  /** Null when nothing has been imported yet. */
+  lastImportedAt: string | null;
 }
 
 export interface RecapSummaryDto {
@@ -65,6 +68,7 @@ export interface RecapSummaryDto {
   member_count: number;
   active_days: number;
   top_reaction: string | null;
+  last_imported_at: string | null;
 }
 
 export interface RankingDto {

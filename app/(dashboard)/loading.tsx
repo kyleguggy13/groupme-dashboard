@@ -1,1 +1,14 @@
-export default function DashboardLoading() { return <div className="page-wrap"><div className="skeleton" style={{height:54,width:"48%",borderRadius:15,marginBottom:22}}/><div className="skeleton" style={{height:350,borderRadius:30}}/><div className="stats-grid">{[1,2,3,4].map((item)=><div className="skeleton" style={{height:132,borderRadius:21}} key={item}/>)}</div></div>; }
+import { LoadingPage, Skeleton } from "@/components/skeleton";
+
+export default function HomeLoading() {
+  return (
+    <LoadingPage>
+      <div className="hero-grid">
+        <Skeleton height={300} radius={30} />
+        <Skeleton height={220} radius={24} />
+      </div>
+      <div className="quick-facts">{[1, 2, 3].map((item) => <Skeleton key={item} height={78} radius={18} />)}</div>
+      <Skeleton height={180} radius={24} style={{ marginTop: 34 }} />
+    </LoadingPage>
+  );
+}

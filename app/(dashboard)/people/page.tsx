@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { PeriodPicker } from "@/components/period-picker";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { getDashboardData } from "@/lib/dashboard-data";
-import { compactNumber, formatRate } from "@/lib/format";
+import { compactNumber } from "@/lib/format";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
 
@@ -13,5 +13,26 @@ export default async function People({ searchParams }: { searchParams: Promise<{
   const viewer = await getViewer();
   const { period, from, to } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to, undefined, "rankings");
-  return <div className="page-wrap"><header className="page-header"><div><span className="eyebrow">The cast</span><h1>People</h1><p>Every personality behind the numbers.</p></div><Suspense><PeriodPicker years={data.availableYears}/></Suspense></header><div className="people-grid">{data.members.map((member) => <Link className="person-card card" href={withPeriodSelection(`/people/${member.id}`, { period, from, to })} key={member.id}><Avatar name={member.name} initials={member.initials} color={member.color} size="lg"/><h3>{member.name}</h3><small>#{member.rank} in messages</small><div className="person-card-stats"><span><strong>{compactNumber(member.messages)}</strong>messages</span><span><strong>{compactNumber(member.favorites)}</strong>favorites</span><span><strong>{formatRate(member.favoriteRate)}</strong>avg.</span></div></Link>)}</div></div>;
+  return (
+    <div className="page-wrap">
+      <PageHeader eyebrow={data.activePeriodShortLabel} title="People" description="Every personality behind the numbers." />
+      {data.members.length === 0 ? (
+        <EmptyState title="Nobody here yet">No one posted in this period.</EmptyState>
+      ) : (
+        <ul className="people-grid">
+          {data.members.map((member) => (
+            <li key={member.id}>
+              <Link className="person-card card" href={withPeriodSelection(`/people/${member.id}`, { period, from, to })}>
+                <Avatar name={member.name} initials={member.initials} color={member.color} size="md" />
+                <span className="person-card-text">
+                  <strong>{member.name}</strong>
+                  <small>#{member.rank} · {compactNumber(member.messages)} messages</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

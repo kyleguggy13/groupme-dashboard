@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import { ArrowRight, CalendarCheck2, Heart, MessageCircle, Sparkles, Users } from "lucide-react";
-import { ActivityChart } from "@/components/charts";
+import { ArrowRight, CalendarCheck2 } from "lucide-react";
+import { ActivityChart } from "@/components/activity-chart";
 import { Avatar } from "@/components/avatar";
+import { EmptyState } from "@/components/empty-state";
 import { HistoryList } from "@/components/history-list";
-import { PeriodPicker } from "@/components/period-picker";
-import { StatCard } from "@/components/stat-card";
+import { PageHeader, SectionHeading } from "@/components/page-header";
 import { getDashboardData } from "@/lib/dashboard-data";
-import { compactNumber, fullNumber } from "@/lib/format";
+import { compactNumber, fullNumber, topPercent } from "@/lib/format";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
 
@@ -16,7 +15,104 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const { period, from, to } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to);
   const periodSelection = { period, from, to };
-  const self = data.members.find((member) => member.id === viewer.sourceMemberId) ?? data.members[2] ?? data.members[0];
+  const self = viewer.sourceMemberId ? data.members.find((member) => member.id === viewer.sourceMemberId) : undefined;
+  const selfTopReaction = Object.entries(self?.reactions ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
   const podium = data.members.slice(0, 3);
-  return <div className="page-wrap"><header className="page-header"><div><span className="eyebrow">{viewer.groupName}</span><h1>Hey, {viewer.name.split(" ")[0]}!</h1><p>Your group&apos;s greatest hits, by the numbers.</p></div><Suspense><PeriodPicker years={data.availableYears}/></Suspense></header><section className="hero-grid"><article className="hero"><div><div className="hero-kicker"><span>{data.activePeriodLabel}</span><span>Private recap</span></div><h1>Another year of <em>absolute chaos.</em></h1></div><div className="hero-footer"><span className="hero-metric"><strong>{compactNumber(data.summary.messages)}</strong><span>messages sent</span></span><span className="hero-metric"><strong>{compactNumber(data.summary.favorites)}</strong><span>favorites given</span></span><span className="hero-metric"><strong>{data.summary.activeDays}</strong><span>active days</span></span></div></article><article className="recap-card card"><div className="recap-card-top"><Avatar name={self?.name ?? viewer.name} initials={self?.initials} color={self?.color} size="lg"/><div><h3>Your recap</h3><p>{fullNumber(self?.messages ?? 0)} messages this period</p></div></div><div className="recap-rank">You&apos;re <span>#{self?.rank ?? "—"}</span></div><p className="recap-note">Top {Math.max(1, Math.round(((self?.rank ?? 1) / Math.max(data.members.length,1))*100))}% of the chat. Your most-loved energy was {Object.entries(self?.reactions ?? {}).sort((a,b)=>b[1]-a[1])[0]?.[0] ?? "❤️"}.</p></article></section><section className="stats-grid"><StatCard label="Total messages" value={compactNumber(data.summary.messages)} note="Across the selected period" icon={MessageCircle}/><StatCard label="Favorites received" value={compactNumber(data.summary.favorites)} note={`${(data.summary.favorites / Math.max(data.summary.messages,1)).toFixed(2)} per message`} icon={Heart} tone="coral"/><StatCard label="People talking" value={String(data.summary.members)} note="Included members" icon={Users} tone="mint"/><StatCard label="Top reaction" value={data.summary.topReaction} note="The group favorite" icon={Sparkles} tone="yellow"/></section><section className="section"><div className="section-heading"><div><span className="eyebrow">The podium</span><h2>Chat champions</h2><p>Who kept the conversation alive.</p></div><Link className="text-link" href={withPeriodSelection("/rankings", periodSelection)}>All rankings <ArrowRight size={15}/></Link></div><div className="podium card">{podium.map((member, index) => <div className="podium-person" key={member.id}><Avatar name={member.name} initials={member.initials} color={member.color} size={index === 0 ? "lg" : "md"}/><span className="podium-place">#{index + 1}</span><strong>{member.name}</strong><small>{compactNumber(member.messages)} messages</small></div>)}</div></section><section className="section"><div className="section-heading"><div><span className="eyebrow">The pulse</span><h2>When it all happened</h2></div></div><ActivityChart data={data.trend}/></section><section className="section"><div className="section-heading"><div><span className="eyebrow">Name rewind</span><h2>The group had eras</h2></div><Link className="text-link" href={withPeriodSelection("/timeline", periodSelection)}>Full timeline <ArrowRight size={15}/></Link></div><HistoryList events={data.history} limit={3}/></section><div className="privacy-note"><CalendarCheck2 size={18}/><span>Stats last refreshed {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(data.lastImportedAt))}. Message text is never stored.</span></div></div>;
+  const favoritesPerMessage = data.summary.messages > 0 ? (data.summary.favorites / data.summary.messages).toFixed(2) : "—";
+
+  return (
+    <div className="page-wrap">
+      <PageHeader eyebrow={viewer.groupName} title={`Hey, ${viewer.name.split(" ")[0]}!`} description="Your group's greatest hits, by the numbers." />
+
+      <section className="hero-grid" aria-label="Recap summary">
+        <article className="hero">
+          <div className="hero-kicker"><span>Private recap</span></div>
+          <p className="hero-title">{data.activePeriodShortLabel} in <em>{viewer.groupName}</em></p>
+          <div className="hero-primary">
+            <strong>{compactNumber(data.summary.messages)}</strong>
+            <span>messages sent</span>
+          </div>
+          <div className="hero-footer">
+            <span className="hero-metric"><strong>{compactNumber(data.summary.favorites)}</strong><span>favorites received</span></span>
+            <span className="hero-metric"><strong>{fullNumber(data.summary.activeDays)}</strong><span>active days</span></span>
+          </div>
+        </article>
+
+        {self ? (
+          <article className="recap-card card">
+            <div className="recap-card-top">
+              <Avatar name={self.name} initials={self.initials} color={self.color} size="lg" />
+              <div><h2>Your recap</h2><p>{fullNumber(self.messages)} messages this period</p></div>
+            </div>
+            <p className="recap-rank">You&apos;re <span>#{self.rank}</span></p>
+            <p className="recap-note">
+              Top {topPercent(self.rank, data.members.length)}% of the chat
+              {selfTopReaction ? <>. Your most-loved energy was {selfTopReaction}.</> : "."}
+            </p>
+          </article>
+        ) : (
+          <article className="recap-card card">
+            <div className="recap-card-top">
+              <Avatar name={viewer.name} src={viewer.avatarUrl} size="lg" color="mint" />
+              <div><h2>Your recap</h2><p>{viewer.sourceMemberId ? "No messages from you in this period." : "Your GroupMe account isn't linked yet."}</p></div>
+            </div>
+            <p className="recap-note">{viewer.sourceMemberId ? "Try a different period to see your stats." : "Ask a group admin to link your account in Settings to see your rank."}</p>
+          </article>
+        )}
+      </section>
+
+      <section className="quick-facts" aria-label="Quick facts">
+        <div className="quick-fact"><strong>{fullNumber(data.summary.members)}</strong><span>people talking</span></div>
+        <div className="quick-fact"><strong>{favoritesPerMessage}</strong><span>favs per message</span></div>
+        <div className="quick-fact"><strong>{data.summary.topReaction}</strong><span>top reaction</span></div>
+      </section>
+
+      <section className="section">
+        <SectionHeading
+          eyebrow="The podium"
+          title="Chat champions"
+          description="Who kept the conversation alive."
+          action={<Link className="text-link" href={withPeriodSelection("/rankings", periodSelection)}>See all <ArrowRight size={15} aria-hidden="true" /></Link>}
+        />
+        {podium.length > 0 ? (
+          <ol className="podium card">
+            {podium.map((member, index) => (
+              <li className="podium-person" key={member.id}>
+                <Link href={withPeriodSelection(`/people/${member.id}`, periodSelection)}>
+                  <Avatar name={member.name} initials={member.initials} color={member.color} size={index === 0 ? "lg" : "md"} />
+                  <span className="podium-place">#{index + 1}</span>
+                  <strong>{member.name}</strong>
+                  <small>{compactNumber(member.messages)} messages</small>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <EmptyState title="No champions yet">Nobody posted in this period.</EmptyState>
+        )}
+      </section>
+
+      <section className="section">
+        <SectionHeading eyebrow="The pulse" title="When it all happened" />
+        <ActivityChart data={data.trend} />
+      </section>
+
+      <section className="section">
+        <SectionHeading
+          eyebrow="Name rewind"
+          title="The group had eras"
+          action={<Link className="text-link" href={withPeriodSelection("/timeline", periodSelection)}>Timeline <ArrowRight size={15} aria-hidden="true" /></Link>}
+        />
+        <HistoryList events={data.history} limit={3} />
+      </section>
+
+      <div className="privacy-note">
+        <CalendarCheck2 size={18} aria-hidden="true" />
+        <span>
+          {data.lastImportedAt ? `Stats last refreshed ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(data.lastImportedAt))}. ` : "No import yet. "}
+          Message text is never stored.
+        </span>
+      </div>
+    </div>
+  );
 }

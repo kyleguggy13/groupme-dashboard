@@ -15,7 +15,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Refreshes the session cookies; verifies the JWT locally with asymmetric signing keys.
+  await supabase.auth.getClaims();
   return response;
 }
 

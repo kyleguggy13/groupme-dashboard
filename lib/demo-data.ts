@@ -25,6 +25,7 @@ const members: MemberStat[] = [
 export const demoData: DashboardData = {
   availableYears: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015],
   activePeriodLabel: "2026 recap",
+  activePeriodShortLabel: "2026",
   summary: { messages: 48659, favorites: 22940, members: 8, activeDays: 312, topReaction: "❤️" },
   members,
   trend: [
@@ -48,9 +49,9 @@ export const demoData: DashboardData = {
     { id: "e4", date: "2025-05-03", type: "group.topic_change", title: "Nobody leaves the chat", actor: "Sam" },
   ],
   reactions: [
-    { name: "Love", value: 11801, color: "#ff6b72" },
-    { name: "Laugh", value: 7907, color: "#7868e6" },
-    { name: "Fire", value: 3232, color: "#ffad5b" },
+    { name: "❤️", value: 11801, color: "var(--coral)" },
+    { name: "😂", value: 7907, color: "var(--violet)" },
+    { name: "🔥", value: 3232, color: "var(--yellow)" },
   ],
   lastImportedAt: "2026-03-26T13:36:48-04:00",
 };

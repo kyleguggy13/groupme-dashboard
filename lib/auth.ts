@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { demoViewer } from "@/lib/demo-data";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -10,16 +11,25 @@ type MembershipRow = {
   groups: { id: string; name: string; timezone: string } | Array<{ id: string; name: string; timezone: string }>;
 };
 
-export async function getViewer(): Promise<Viewer> {
+type UserMetadata = { full_name?: string; name?: string; avatar_url?: string };
+
+/**
+ * The signed-in viewer and their active group membership.
+ * Cached per request so the dashboard layout and page share a single lookup.
+ * getClaims() verifies the session JWT locally when the project uses asymmetric
+ * signing keys, avoiding a round trip to the Auth server.
+ */
+export const getViewer = cache(async (): Promise<Viewer> => {
   if (isDemoMode) return demoViewer;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (!claims?.sub) redirect("/login");
 
   const { data, error } = await supabase
     .from("memberships")
     .select("role, source_member_id, groups!inner(id, name, timezone)")
-    .eq("user_id", user.id)
+    .eq("user_id", claims.sub)
     .eq("status", "active")
     .limit(1)
     .maybeSingle();
@@ -28,15 +38,17 @@ export async function getViewer(): Promise<Viewer> {
 
   const row = data as unknown as MembershipRow;
   const group = Array.isArray(row.groups) ? row.groups[0] : row.groups;
+  const metadata = (claims.user_metadata ?? {}) as UserMetadata;
+  const email = typeof claims.email === "string" ? claims.email : "";
   return {
-    id: user.id,
-    name: user.user_metadata.full_name ?? user.user_metadata.name ?? user.email?.split("@")[0] ?? "Member",
-    email: user.email ?? "",
-    avatarUrl: user.user_metadata.avatar_url ?? null,
+    id: claims.sub,
+    name: metadata.full_name || metadata.name || email.split("@")[0] || "Member",
+    email,
+    avatarUrl: metadata.avatar_url ?? null,
     role: row.role,
     sourceMemberId: row.source_member_id,
     groupId: group.id,
     groupName: group.name,
     groupTimezone: group.timezone,
   };
-}
+});

@@ -1,16 +1,53 @@
 import { Suspense } from "react";
-import { ActivityChart, MemberBarChart, ReactionDonut } from "@/components/charts";
+import { ActivityChart } from "@/components/activity-chart";
+import { BarList } from "@/components/bar-list";
 import { HistoryList } from "@/components/history-list";
 import { MemberFilter } from "@/components/member-filter";
-import { PeriodPicker } from "@/components/period-picker";
+import { PageHeader, SectionHeading } from "@/components/page-header";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getViewer } from "@/lib/auth";
+import { withPeriodSelection } from "@/lib/period-link";
 
 export const metadata = { title: "Timeline" };
+
+const MEMBER_BAR_COLORS = ["var(--violet)", "var(--coral)", "var(--mint)", "var(--blue)", "var(--yellow)"];
 
 export default async function Timeline({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string; member?: string }> }) {
   const viewer = await getViewer();
   const { period, from, to, member } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to, member, "timeline");
-  return <div className="page-wrap"><header className="page-header"><div><span className="eyebrow">Through the years</span><h1>Timeline</h1><p>Every streak, spike, and questionable group name.</p></div><Suspense><PeriodPicker years={data.availableYears}/></Suspense></header><section className="section"><div className="section-heading"><div><span className="eyebrow">Activity filter</span><h2>The group pulse</h2></div><Suspense><MemberFilter members={data.members}/></Suspense></div><ActivityChart data={data.trend}/></section><section className="section dashboard-grid"><MemberBarChart members={data.members}/><ReactionDonut data={data.reactions}/></section><section className="section"><div className="section-heading"><div><span className="eyebrow">Group history</span><h2>The name-change archives</h2></div></div><HistoryList events={data.history}/></section></div>;
+  const filteredName = member ? data.members.find((item) => item.id === member)?.name : undefined;
+
+  return (
+    <div className="page-wrap">
+      <PageHeader eyebrow="Through the years" title="Timeline" description="Every streak, spike, and questionable group name." />
+
+      <section className="section">
+        <SectionHeading
+          eyebrow={data.activePeriodShortLabel}
+          title="The group pulse"
+          action={<Suspense><MemberFilter members={data.members} /></Suspense>}
+        />
+        <ActivityChart data={data.trend} title={filteredName ? `${filteredName}'s activity` : "Activity rhythm"} />
+      </section>
+
+      <section className="section dashboard-grid">
+        <BarList
+          title="Messages by member"
+          items={data.members.slice(0, 8).map((item, index) => ({
+            label: item.name,
+            value: item.messages,
+            color: MEMBER_BAR_COLORS[index % MEMBER_BAR_COLORS.length],
+            href: withPeriodSelection(`/people/${item.id}`, { period, from, to }),
+          }))}
+        />
+        <BarList title="Reaction mix" items={data.reactions.map((reaction) => ({ label: reaction.name, value: reaction.value, color: reaction.color }))} emptyText="No reactions in this period." />
+      </section>
+
+      <section className="section">
+        <SectionHeading eyebrow="Group history" title="The name-change archives" />
+        <HistoryList events={data.history} />
+      </section>
+    </div>
+  );
 }

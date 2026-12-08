@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import { PeriodPicker } from "@/components/period-picker";
+import { PageHeader } from "@/components/page-header";
 import { RankingBoard } from "@/components/ranking-board";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getViewer } from "@/lib/auth";
@@ -10,5 +9,10 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   const viewer = await getViewer();
   const { period, from, to } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to, undefined, "rankings");
-  return <div className="page-wrap"><header className="page-header"><div><span className="eyebrow">Friendly competition</span><h1>Rankings</h1><p>Receipts for who carried the chat.</p></div><Suspense><PeriodPicker years={data.availableYears}/></Suspense></header><RankingBoard members={data.members}/></div>;
+  return (
+    <div className="page-wrap">
+      <PageHeader eyebrow={data.activePeriodShortLabel} title="Rankings" description="Receipts for who carried the chat." />
+      <RankingBoard members={data.members} selfId={viewer.sourceMemberId ?? undefined} periodSelection={{ period, from, to }} />
+    </div>
+  );
 }

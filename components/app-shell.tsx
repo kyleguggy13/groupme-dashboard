@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 import type { Viewer } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { Brand } from "@/components/brand";
+import { PendingMain, PendingNavigationProvider } from "@/components/navigation-pending";
 import { OfflineBanner } from "@/components/offline-banner";
+import { PeriodPicker } from "@/components/period-picker";
 import { withPeriodSelection } from "@/lib/period-link";
 
 const navigation = [
@@ -17,7 +19,7 @@ const navigation = [
   { href: "/people", label: "People", icon: Users },
 ];
 
-export function AppShell({ children, viewer }: { children: ReactNode; viewer: Viewer }) {
+export function AppShell({ children, viewer, years }: { children: ReactNode; viewer: Viewer; years: number[] }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const periodSelection = {
@@ -26,38 +28,53 @@ export function AppShell({ children, viewer }: { children: ReactNode; viewer: Vi
     to: searchParams.get("to"),
   };
   const periodHref = (href: string) => withPeriodSelection(href, periodSelection);
+  const items = navigation.map((item) => ({
+    ...item,
+    href: periodHref(item.href),
+    active: item.href === "/" ? pathname === "/" : pathname.startsWith(item.href),
+  }));
+  const settingsActive = pathname.startsWith("/admin");
+
   return (
-    <div className="app-shell">
-      <OfflineBanner />
-      <aside className="desktop-sidebar">
-        <Brand href={periodHref("/")} />
-        <div className="group-stamp">
-          <span className="eyebrow">Group recap</span>
-          <strong>{viewer.groupName}</strong>
-        </div>
-        <nav aria-label="Primary navigation">
-          {navigation.map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return <Link className={active ? "nav-link active" : "nav-link"} href={periodHref(href)} key={href}><Icon size={20} /><span>{label}</span></Link>;
-          })}
+    <PendingNavigationProvider>
+      <div className="app-shell">
+        <OfflineBanner />
+        <aside className="desktop-sidebar">
+          <Brand href={periodHref("/")} />
+          <div className="group-stamp">
+            <span className="eyebrow">Group recap</span>
+            <strong>{viewer.groupName}</strong>
+          </div>
+          <PeriodPicker years={years} />
+          <nav aria-label="Primary navigation">
+            {items.map(({ href, label, icon: Icon, active }) => (
+              <Link className={active ? "nav-link active" : "nav-link"} href={href} key={label} aria-current={active ? "page" : undefined}>
+                <Icon size={20} aria-hidden="true" /><span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+          <Link className={settingsActive ? "sidebar-profile active" : "sidebar-profile"} href={periodHref("/admin")} aria-current={settingsActive ? "page" : undefined}>
+            <Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" color="mint" />
+            <span><strong>{viewer.name}</strong><small>{viewer.role}</small></span>
+            <Settings size={17} aria-hidden="true" />
+          </Link>
+        </aside>
+        <header className="mobile-topbar">
+          <Brand href={periodHref("/")} />
+          <div className="mobile-topbar-actions">
+            <PeriodPicker years={years} />
+            <Link href={periodHref("/admin")} aria-label="Open settings"><Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" color="mint" /></Link>
+          </div>
+        </header>
+        <PendingMain>{children}</PendingMain>
+        <nav className="bottom-nav" aria-label="Primary navigation">
+          {items.map(({ href, label, icon: Icon, active }) => (
+            <Link className={active ? "bottom-link active" : "bottom-link"} href={href} key={label} aria-current={active ? "page" : undefined}>
+              <Icon size={21} strokeWidth={active ? 2.7 : 2} aria-hidden="true" /><span>{label}</span>
+            </Link>
+          ))}
         </nav>
-        <Link className={pathname.startsWith("/admin") ? "sidebar-profile active" : "sidebar-profile"} href={periodHref("/admin")}>
-          <Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" color="mint" />
-          <span><strong>{viewer.name}</strong><small>{viewer.role}</small></span>
-          <Settings size={17} />
-        </Link>
-      </aside>
-      <div className="mobile-topbar">
-        <Brand href={periodHref("/")} />
-        <Link href={periodHref("/admin")} aria-label="Open settings"><Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" color="mint" /></Link>
       </div>
-      <main className="app-main">{children}</main>
-      <nav className="bottom-nav" aria-label="Primary navigation">
-        {navigation.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-          return <Link className={active ? "bottom-link active" : "bottom-link"} href={periodHref(href)} key={href}><Icon size={21} strokeWidth={active ? 2.7 : 2} /><span>{label}</span></Link>;
-        })}
-      </nav>
-    </div>
+    </PendingNavigationProvider>
   );
 }

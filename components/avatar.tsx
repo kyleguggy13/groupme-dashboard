@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { initialsFor } from "@/lib/format";
 
 interface AvatarProps {
   name: string;
@@ -9,10 +10,10 @@ interface AvatarProps {
 }
 
 export function Avatar({ name, initials, color = "violet", src, size = "md" }: AvatarProps) {
-  const fallback = initials ?? name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const fallback = initials ?? initialsFor(name);
   return (
-    <span className={`avatar avatar-${size} avatar-${color}`} aria-label={name}>
-      {src ? <Image src={src} alt="" fill sizes="96px" /> : fallback}
+    <span className={`avatar avatar-${size} avatar-${color}`} role="img" aria-label={name}>
+      {src ? <Image src={src} alt="" fill sizes="96px" /> : <span aria-hidden="true">{fallback}</span>}
     </span>
   );
 }
