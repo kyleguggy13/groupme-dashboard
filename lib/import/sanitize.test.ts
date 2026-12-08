@@ -24,5 +24,6 @@ describe("reactionCounts", () => {
   it("handles object and array export shapes", () => {
     expect(reactionCounts({ love: 2, laugh: 0 })).toEqual({ love: 2 });
     expect(reactionCounts([{ type: "fire", users: [1, 2] }, { type: "fire", count: 3 }])).toEqual({ fire: 5 });
+    expect(reactionCounts([{ type: "emoji", user_ids: ["a", "b"] }, { type: "emoji", code: "❤️", user_ids: ["c"] }])).toEqual({ Like: 2, "❤️": 1 });
   });
 });

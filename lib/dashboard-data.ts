@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { demoData } from "@/lib/demo-data";
-import { initialsFor } from "@/lib/format";
+import { initialsFor, labelReactions, reactionLabel } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -75,7 +75,7 @@ export const getDashboardData = cache(async (
   const rankings = payload.rankings ?? [];
 
   const reactionTotals = rankings.reduce<Record<string, number>>((totals, row) => {
-    Object.entries(row.reaction_counts ?? {}).forEach(([key, count]) => { totals[key] = (totals[key] ?? 0) + Number(count); });
+    Object.entries(labelReactions(row.reaction_counts ?? {})).forEach(([key, count]) => { totals[key] = (totals[key] ?? 0) + count; });
     return totals;
   }, {});
 
@@ -88,7 +88,7 @@ export const getDashboardData = cache(async (
     favorites: Number(row.favorite_count),
     favoriteRate: row.favorite_rate === null ? null : Number(row.favorite_rate),
     rank: index + 1,
-    reactions: row.reaction_counts ?? {},
+    reactions: labelReactions(row.reaction_counts ?? {}),
   }));
 
   return {
@@ -100,7 +100,7 @@ export const getDashboardData = cache(async (
       favorites: Number(summary?.favorite_count ?? 0),
       members: Number(summary?.member_count ?? 0),
       activeDays: Number(summary?.active_days ?? 0),
-      topReaction: summary?.top_reaction ?? "—",
+      topReaction: summary?.top_reaction ? reactionLabel(summary.top_reaction) : "—",
     },
     members,
     trend: (payload.trend ?? []).map((row) => ({ label: String(row.label), messages: Number(row.message_count), favorites: Number(row.favorite_count) })),

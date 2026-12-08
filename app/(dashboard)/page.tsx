@@ -17,6 +17,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const periodSelection = { period, from, to };
   const self = viewer.sourceMemberId ? data.members.find((member) => member.id === viewer.sourceMemberId) : undefined;
   const selfTopReaction = Object.entries(self?.reactions ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const canLink = viewer.role === "owner" || viewer.role === "admin";
   const podium = data.members.slice(0, 3);
   const favoritesPerMessage = data.summary.messages > 0 ? (data.summary.favorites / data.summary.messages).toFixed(2) : "—";
 
@@ -47,7 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
             <p className="recap-rank">You&apos;re <span>#{self.rank}</span></p>
             <p className="recap-note">
               Top {topPercent(self.rank, data.members.length)}% of the chat
-              {selfTopReaction ? <>. Your most-loved energy was {selfTopReaction}.</> : "."}
+              {selfTopReaction ? <>. Your most common reaction: {selfTopReaction}.</> : "."}
             </p>
           </article>
         ) : (
@@ -56,7 +57,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
               <Avatar name={viewer.name} src={viewer.avatarUrl} size="lg" color="mint" />
               <div><h2>Your recap</h2><p>{viewer.sourceMemberId ? "No messages from you in this period." : "Your GroupMe account isn't linked yet."}</p></div>
             </div>
-            <p className="recap-note">{viewer.sourceMemberId ? "Try a different period to see your stats." : "Ask a group admin to link your account in Settings to see your rank."}</p>
+            {viewer.sourceMemberId ? (
+              <p className="recap-note">Try a different period to see your stats.</p>
+            ) : canLink ? (
+              <>
+                <p className="recap-note">Pick which GroupMe member is you to see your rank and stats here.</p>
+                <Link className="button button-light recap-action" href={withPeriodSelection("/admin", periodSelection) + "#group-access"}>Link my GroupMe account <ArrowRight size={15} aria-hidden="true" /></Link>
+              </>
+            ) : (
+              <p className="recap-note">Ask a group admin to link your GroupMe account in Settings to see your rank.</p>
+            )}
           </article>
         )}
       </section>

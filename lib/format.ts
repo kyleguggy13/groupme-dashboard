@@ -22,3 +22,21 @@ export function initialsFor(name: string): string {
 export function topPercent(rank: number, total: number): number {
   return Math.max(1, Math.round((rank / Math.max(total, 1)) * 100));
 }
+
+/**
+ * GroupMe's plain like is stored as a reaction with type "emoji" and no emoji code,
+ * so older imports keyed it as "emoji". Show it as "Like".
+ */
+export const PLAIN_LIKE_LABEL = "Like";
+export function reactionLabel(key: string): string {
+  return key === "emoji" ? PLAIN_LIKE_LABEL : key;
+}
+
+/** Re-keys a reaction count map with display labels, merging any keys that map to the same label. */
+export function labelReactions(counts: Record<string, number>): Record<string, number> {
+  return Object.entries(counts).reduce<Record<string, number>>((labeled, [key, count]) => {
+    const label = reactionLabel(key);
+    labeled[label] = (labeled[label] ?? 0) + Number(count);
+    return labeled;
+  }, {});
+}

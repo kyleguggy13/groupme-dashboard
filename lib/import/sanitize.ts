@@ -28,7 +28,9 @@ export function reactionCounts(value: unknown): Record<string, number> {
   return value.reduce<Record<string, number>>((counts, raw) => {
     if (!raw || typeof raw !== "object") return counts;
     const item = raw as Record<string, unknown>;
-    const label = String(item.code ?? item.emoji ?? item.type ?? "Reaction").slice(0, 32);
+    // A plain GroupMe like has type "emoji" and no emoji code of its own.
+    const code = typeof item.code === "string" && item.code ? item.code : typeof item.emoji === "string" && item.emoji ? item.emoji : null;
+    const label = (code ?? (item.type === "emoji" ? "Like" : String(item.type ?? "Reaction"))).slice(0, 32);
     const count = Array.isArray(item.user_ids) ? item.user_ids.length : Array.isArray(item.users) ? item.users.length : typeof item.count === "number" ? item.count : 1;
     if (count > 0) counts[label] = (counts[label] ?? 0) + count;
     return counts;
