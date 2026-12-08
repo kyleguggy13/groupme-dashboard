@@ -76,3 +76,17 @@ test("people are reached from Rankings and /people redirects there", async ({ pa
   await expect(nav.getByRole("link", { name: "Rankings" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".back-link")).toHaveText("Rankings");
 });
+
+test("the owner approves a member's GroupMe link", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Link your GroupMe" })).toBeVisible();
+  const requests = page.locator("#groupme-requests");
+  await expect(requests.getByText("Sam Rivera")).toBeVisible();
+  await requests.getByRole("button", { name: "Approve Sam Rivera's GroupMe link" }).click();
+  await expect(requests.getByText("No links waiting for you.")).toBeVisible();
+});
+
+test("settings explains a GroupMe account that isn't in the group", async ({ page }) => {
+  await page.goto("/admin?groupme=not-in-group");
+  await expect(page.locator("#groupme").getByRole("alert")).toContainText("isn't in this group's latest export");
+});

@@ -234,6 +234,8 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .role-pill { padding: 5px 8px; border-radius: 999px; background: var(--mint-soft); color: var(--success); font-size: .75rem; font-weight: 800; text-transform: capitalize; }
 .role-select { min-height: 40px; max-width: 110px; padding: 0 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 16px; font-weight: 750; text-transform: capitalize; }
 .privacy-note { display: flex; gap: 10px; padding: 13px; margin: 14px 0; color: var(--success); background: var(--mint-soft); border-radius: 15px; font-size: .75rem; line-height: 1.45; }
+.link-note { margin: 0 0 12px; color: var(--ink-soft); font-size: .78rem; line-height: 1.5; }
+.link-note-alert { color: var(--danger); font-weight: 650; }
 .progress-track { height: 9px; overflow: hidden; margin: 12px 0 5px; background: var(--violet-soft); border-radius: 999px; }
 .progress-track > span { display: block; height: 100%; background: var(--violet); border-radius: inherit; transition: width .2s; }
 .import-preview { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }

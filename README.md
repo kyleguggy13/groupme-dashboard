@@ -19,7 +19,18 @@ The local `.env.local` enables fictional demo data so every screen can be review
 4. Deploy the Next.js project to Vercel, visit `/setup` while signed into the configured Google account, and create the first group.
 5. Upload an official GroupMe ZIP export or `message.json`, review member exclusions, and publish the first sanitized snapshot.
 
-The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
+### GroupMe account linking (optional)
+
+Members can link their own GroupMe account from **Settings → Link your GroupMe**. The group owner approves each link under **GroupMe link requests** before it changes which member a person's recap uses. Admins can still link accounts by hand in **Group access**.
+
+1. Sign in at [dev.groupme.com](https://dev.groupme.com), open **Applications** and create an application.
+2. Set its **Callback URL** to `https://YOUR_DOMAIN/auth/groupme/callback`. GroupMe requires HTTPS, so local `http://localhost` cannot complete the sign-in.
+3. Copy the application's client ID into `GROUPME_CLIENT_ID` in the deployment environment. Optionally set `GROUPME_LINK_SECRET` to a long random string; otherwise the service-role key signs the link cookie.
+4. Apply `supabase/migrations/202612090002_groupme_link_requests.sql`.
+
+The section stays hidden until `GROUPME_CLIENT_ID` is set. GroupMe only offers implicit sign-in, and its token can read and send messages in all of the member's chats, with no narrower permission. The callback uses the token once, server side, to read the member's GroupMe user ID and name, then drops it. It is never stored, logged or returned to the browser, and the callback redirects straight to a clean URL. Your host's request logs may still record the callback URL with the token, so keep those logs private or turn off query-string logging if your host allows it.
+
+The service-role key is used only server side: by the one-time setup endpoint and, unless `GROUPME_LINK_SECRET` is set, to sign the GroupMe link cookie. It must never use the `NEXT_PUBLIC_` prefix.
 
 ## Commands
 
