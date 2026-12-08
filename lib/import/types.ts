@@ -6,6 +6,9 @@ export interface RawGroupMeMessage {
   created_at?: string | number;
   favorited_by?: unknown;
   reactions?: unknown;
+  /** Read only to measure length in the browser; never uploaded. */
+  text?: unknown;
+  attachments?: unknown;
   event?: unknown;
   [key: string]: unknown;
 }
@@ -16,6 +19,15 @@ export interface SanitizedMessage {
   occurred_at: string;
   favorite_count: number;
   reaction_counts: Record<string, number>;
+  /** Length of the message text in characters. The text itself is discarded. */
+  char_count: number;
+  word_count: number;
+  /** Allowlisted attachment kinds only, e.g. "image" or "video". No URLs. */
+  attachment_types: string[];
+  /** GroupMe user ids of the members who liked the message. */
+  liked_by: string[];
+  mentioned_user_ids: string[];
+  reply_to_message_id: string | null;
 }
 
 export interface SanitizedEvent {

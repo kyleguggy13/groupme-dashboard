@@ -1,6 +1,6 @@
 # GroupMe DataBoard
 
-An invite-only, mobile-first recap of a GroupMe history. The application is a Next.js PWA backed by Supabase Auth and Postgres. Official GroupMe exports are parsed in a browser worker; raw files, message text, attachments, and liker identities are never uploaded.
+An invite-only, mobile-first recap of a GroupMe history. The application is a Next.js PWA backed by Supabase Auth and Postgres. Official GroupMe exports are parsed in a browser worker; raw files, message text, and attachment files are never uploaded.
 
 ## Local preview
 
@@ -31,4 +31,4 @@ The service-role key is used only by the one-time server-side setup endpoint. It
 
 ## Data and privacy
 
-The browser sends only message IDs, member IDs, timestamps, aggregate favorite counts, aggregate reaction counts, and allowlisted group events. The production build excludes local CSV/JSON exports through `.gitignore` and `.vercelignore`. Authenticated dashboard data is network-only and is not cached by the service worker.
+The browser sends only message IDs, member IDs, timestamps, favorite counts and the member IDs of who favorited, aggregate reaction counts, message length (character and word counts, measured in the browser), allowlisted attachment kinds (image, video, file, location, poll, event — never the attachment itself), mentioned member IDs, the ID of the message being replied to, and allowlisted group events. These extra fields power the Recap; imports made before they existed show a reduced Recap until the export is imported again. The production build excludes local CSV/JSON exports through `.gitignore` and `.vercelignore`. Authenticated dashboard data is network-only and is not cached by the service worker.

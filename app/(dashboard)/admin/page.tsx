@@ -18,7 +18,7 @@ export default async function AdminPage() {
     <div className="page-wrap">
       <header className="page-header"><div><span className="eyebrow">Private controls</span><h1>Settings</h1><p>Manage the recap without exposing the chat.</p></div></header>
       <div className="admin-grid">
-        <div>{canAdmin && <section className="settings-card card"><h2><Download size={20}/>Refresh group data</h2><p>Upload the latest official GroupMe export. The current recap stays live until the replacement passes validation.</p><ImportWizard viewer={viewer} defaultExcluded={sourceMembers.excluded}/></section>}</div>
+        <div>{canAdmin && <section className="settings-card card" id="refresh-data"><h2><Download size={20}/>Refresh group data</h2><p>Upload the latest official GroupMe export. The current recap stays live until the replacement passes validation.</p><ImportWizard viewer={viewer} defaultExcluded={sourceMembers.excluded}/></section>}</div>
         <div style={{display:"grid",gap:16}}>
           {canAdmin && <section className="settings-card card"><h2><KeyRound size={20}/>Invite a member</h2><p>Each invite is locked to one Google email and GroupMe identity.</p><InviteManager members={sourceMembers.members}/></section>}
           <section className="settings-card card" id="group-access"><h2><UsersRound size={20}/>Group access</h2><p>Members can view the recap. Admins can also invite, import, and link each account to its GroupMe identity. Only the owner can transfer ownership.</p><AccessManager members={accessMembers} viewerId={viewer.id} canManage={viewer.role === "owner"} canLink={canAdmin} sourceMembers={sourceMembers.members}/></section>

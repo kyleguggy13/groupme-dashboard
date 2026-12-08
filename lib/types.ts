@@ -79,3 +79,46 @@ export interface RankingDto {
   favorite_rate: number | null;
   reaction_counts: Record<string, number>;
 }
+
+/** A member as the Recap shows them. */
+export interface RecapMember {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+}
+
+export interface GroupRecap {
+  /** "2026", "All time" or a formatted custom range. */
+  periodLabel: string;
+  periodKind: "year" | "all" | "custom";
+  /** The calendar year when the window is exactly one year, else null. */
+  year: number | null;
+  /** 1 for imports made before message length, likers, mentions and replies were kept. */
+  metricsVersion: number;
+  totals: { messages: number; likes: number; reactions: number; activeDays: number; members: number; words: number; photos: number; videos: number };
+  /** The year before, for year-over-year growth. Null when not a calendar year or no data. */
+  previousTotals: { messages: number; likes: number } | null;
+  /** First day of each month ("YYYY-MM-01") with messages, oldest first. */
+  byMonth: Array<{ month: string; messages: number }>;
+  /** Monday first. */
+  byWeekday: number[];
+  /** Local hour 0–23. */
+  byHour: number[];
+  busiestDay: { date: string; messages: number } | null;
+  longestStreak: { days: number; start: string; end: string } | null;
+  topMessages: Array<{ member: RecapMember; date: string; likes: number; words: number; attachmentTypes: string[] }>;
+  topReactions: Array<{ label: string; count: number }>;
+  topPosters: Array<{ member: RecapMember; messages: number; likes: number }>;
+  mostLoved: { member: RecapMember; messages: number; likes: number; rate: number } | null;
+  nightOwl: { member: RecapMember; messages: number; share: number } | null;
+  earlyBird: { member: RecapMember; messages: number; share: number } | null;
+  biggestFan: { fan: RecapMember; idol: RecapMember; likes: number } | null;
+  bestDuo: { a: RecapMember; b: RecapMember; likes: number } | null;
+  photographer: { member: RecapMember; count: number } | null;
+  wordsmith: { member: RecapMember; avgWords: number } | null;
+  mostMentioned: { member: RecapMember; count: number } | null;
+  mostRepliedTo: { member: RecapMember; count: number } | null;
+  /** Group name changes in the window, oldest first. */
+  eras: Array<{ date: string; name: string; actor: string | null }>;
+}

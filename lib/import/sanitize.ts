@@ -37,6 +37,48 @@ export function reactionCounts(value: unknown): Record<string, number> {
   }, {});
 }
 
+/** Attachment kinds worth counting. Anything else (custom emoji, split, postprocessing...) is dropped. */
+const ALLOWED_ATTACHMENTS = new Set(["image", "linked_image", "video", "file", "location", "poll", "event"]);
+const MAX_ID_LIST = 200;
+
+function idList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set<string>();
+  for (const item of value) {
+    if ((typeof item === "string" && item) || typeof item === "number") ids.add(String(item));
+    if (ids.size >= MAX_ID_LIST) break;
+  }
+  return Array.from(ids);
+}
+
+/** Text is measured here and then thrown away: only the counts leave the browser. */
+export function textMetrics(text: unknown): { char_count: number; word_count: number } {
+  if (typeof text !== "string") return { char_count: 0, word_count: 0 };
+  const trimmed = text.trim();
+  return { char_count: Array.from(trimmed).length, word_count: trimmed ? trimmed.split(/\s+/u).length : 0 };
+}
+
+/** Attachment kinds, mentioned user ids and the replied-to message id. URLs and other attachment data are dropped. */
+export function attachmentMetrics(value: unknown): { attachment_types: string[]; mentioned_user_ids: string[]; reply_to_message_id: string | null } {
+  const types = new Set<string>();
+  const mentions = new Set<string>();
+  let replyTo: string | null = null;
+  if (Array.isArray(value)) {
+    for (const raw of value) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as Record<string, unknown>;
+      const type = typeof item.type === "string" ? item.type : "";
+      if (ALLOWED_ATTACHMENTS.has(type)) types.add(type);
+      if (type === "mentions") idList(item.user_ids).forEach((id) => mentions.add(id));
+      if (type === "reply" && !replyTo) {
+        const target = item.reply_id ?? item.base_reply_id;
+        if ((typeof target === "string" && target) || typeof target === "number") replyTo = String(target).slice(0, 64);
+      }
+    }
+  }
+  return { attachment_types: Array.from(types), mentioned_user_ids: Array.from(mentions).slice(0, MAX_ID_LIST), reply_to_message_id: replyTo };
+}
+
 function eventData(event: unknown): Record<string, unknown> | null {
   if (!event || typeof event !== "object" || Array.isArray(event)) return null;
   return event as Record<string, unknown>;
@@ -58,6 +100,15 @@ export function sanitizeRecord(raw: RawGroupMeMessage): { message?: SanitizedMes
   const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 120) : "Unknown member";
   return {
     member: { id: userId, name },
-    message: { source_message_id: id, source_user_id: userId, occurred_at: occurredAt, favorite_count: listCount(raw.favorited_by), reaction_counts: reactionCounts(raw.reactions) },
+    message: {
+      source_message_id: id,
+      source_user_id: userId,
+      occurred_at: occurredAt,
+      favorite_count: listCount(raw.favorited_by),
+      reaction_counts: reactionCounts(raw.reactions),
+      ...textMetrics(raw.text),
+      liked_by: idList(raw.favorited_by),
+      ...attachmentMetrics(raw.attachments),
+    },
   };
 }

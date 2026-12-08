@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChartNoAxesColumnIncreasing, Clock3, House, Settings, Users } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, Clock3, House, Settings, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Viewer } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
@@ -12,11 +12,12 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { PeriodPicker } from "@/components/period-picker";
 import { withPeriodSelection } from "@/lib/period-link";
 
+/** `matches` lists the path prefixes that light up each item. Member pages are reached from Rankings. */
 const navigation = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/rankings", label: "Rankings", icon: ChartNoAxesColumnIncreasing },
-  { href: "/timeline", label: "Timeline", icon: Clock3 },
-  { href: "/people", label: "People", icon: Users },
+  { href: "/", label: "Home", icon: House, matches: [] as string[] },
+  { href: "/rankings", label: "Rankings", icon: ChartNoAxesColumnIncreasing, matches: ["/rankings", "/people"] },
+  { href: "/timeline", label: "Timeline", icon: Clock3, matches: ["/timeline"] },
+  { href: "/recap", label: "Recap", icon: Sparkles, matches: ["/recap"] },
 ];
 
 export function AppShell({ children, viewer, years }: { children: ReactNode; viewer: Viewer; years: number[] }) {
@@ -28,10 +29,10 @@ export function AppShell({ children, viewer, years }: { children: ReactNode; vie
     to: searchParams.get("to"),
   };
   const periodHref = (href: string) => withPeriodSelection(href, periodSelection);
-  const items = navigation.map((item) => ({
+  const items = navigation.map(({ matches, ...item }) => ({
     ...item,
     href: periodHref(item.href),
-    active: item.href === "/" ? pathname === "/" : pathname.startsWith(item.href),
+    active: item.href === "/" ? pathname === "/" : matches.some((prefix) => pathname.startsWith(prefix)),
   }));
   const settingsActive = pathname.startsWith("/admin");
 

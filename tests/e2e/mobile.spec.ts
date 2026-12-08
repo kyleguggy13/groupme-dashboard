@@ -42,5 +42,37 @@ test("custom dates open in a sheet and reject a reversed range", async ({ page }
 test("admin import explains the privacy boundary", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByText("Private by design.")).toBeVisible();
-  await expect(page.getByText(/Message bodies, attachments, and liker identities/)).toBeVisible();
+  await expect(page.getByText(/Message text and attachment files are discarded/)).toBeVisible();
+});
+
+test("the recap plays as a story and can be browsed as a grid", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Primary navigation" }).filter({ visible: true }).getByRole("link", { name: "Recap" }).click();
+  await expect(page).toHaveURL(/\/recap/);
+  await expect(page.getByRole("heading", { level: 1, name: "2026 Recap" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Pause the story" }).click();
+  const status = page.locator(".recap-story [aria-live]");
+  await expect(status).toContainText("Slide 1 of 16");
+  await page.getByRole("button", { name: "Next slide" }).click();
+  await expect(status).toContainText("Slide 2 of 16");
+  await page.keyboard.press("ArrowRight");
+  await expect(status).toContainText("Slide 3 of 16");
+  await page.getByRole("button", { name: "Previous slide" }).click();
+  await expect(status).toContainText("Slide 2 of 16");
+
+  await page.getByRole("button", { name: "See all" }).click();
+  await expect(page.locator(".recap-tile")).toHaveCount(16);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow).toBe(false);
+});
+
+test("people are reached from Rankings and /people redirects there", async ({ page }) => {
+  await page.goto("/people?period=2025");
+  await expect(page).toHaveURL(/\/rankings\?period=2025/);
+  await page.locator(".ranking-row").first().click();
+  await expect(page).toHaveURL(/\/people\/[^/?]+\?period=2025/);
+  const nav = page.getByRole("navigation", { name: "Primary navigation" }).filter({ visible: true });
+  await expect(nav.getByRole("link", { name: "Rankings" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".back-link")).toHaveText("Rankings");
 });

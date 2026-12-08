@@ -2,10 +2,36 @@ import { describe, expect, it } from "vitest";
 import { reactionCounts, sanitizeRecord } from "@/lib/import/sanitize";
 
 describe("sanitizeRecord", () => {
-  it("keeps only aggregate message metadata", () => {
-    const result = sanitizeRecord({ id: "999999999999999999", user_id: "123", name: "Zoë", created_at: "2026-01-02T03:04:05Z", favorited_by: ["a", "b"], reactions: [{ code: "❤️", user_ids: ["a", "b", "c"] }], text: "secret message", attachments: [{ url: "secret" }], avatar_url: "private" });
-    expect(result.message).toEqual({ source_message_id: "999999999999999999", source_user_id: "123", occurred_at: "2026-01-02T03:04:05.000Z", favorite_count: 2, reaction_counts: { "❤️": 3 } });
-    expect(JSON.stringify(result)).not.toMatch(/secret|attachments|avatar|favorited_by|user_ids/);
+  it("keeps only message metadata, never text or attachment contents", () => {
+    const result = sanitizeRecord({ id: "999999999999999999", user_id: "123", name: "Zoë", created_at: "2026-01-02T03:04:05Z", favorited_by: ["a", "b", "a"], reactions: [{ code: "❤️", user_ids: ["a", "b", "c"] }], text: "  secret message 🎉 ", attachments: [{ type: "image", url: "https://secret.example/img.png" }, { type: "emoji", charmap: [[1, 2]] }], avatar_url: "private" });
+    expect(result.message).toEqual({
+      source_message_id: "999999999999999999",
+      source_user_id: "123",
+      occurred_at: "2026-01-02T03:04:05.000Z",
+      favorite_count: 3,
+      reaction_counts: { "❤️": 3 },
+      char_count: 16,
+      word_count: 3,
+      attachment_types: ["image"],
+      liked_by: ["a", "b"],
+      mentioned_user_ids: [],
+      reply_to_message_id: null,
+    });
+    expect(JSON.stringify(result)).not.toMatch(/secret|https|avatar|favorited_by|charmap|"text"/);
+  });
+
+  it("keeps mentions, replies and allowlisted attachment kinds", () => {
+    const result = sanitizeRecord({
+      id: "m1", user_id: "1", created_at: "2026-01-02T03:04:05Z", text: null,
+      attachments: [
+        { type: "mentions", user_ids: ["7", 8, "7"], loci: [[0, 4]] },
+        { type: "reply", reply_id: "m0", base_reply_id: "root", user_id: "7" },
+        { type: "video", url: "https://v" },
+        { type: "video", url: "https://v2" },
+        { type: "split", token: "x" },
+      ],
+    });
+    expect(result.message).toMatchObject({ char_count: 0, word_count: 0, attachment_types: ["video"], mentioned_user_ids: ["7", "8"], reply_to_message_id: "m0" });
   });
 
   it("sanitizes allowlisted events with apostrophes and Unicode", () => {

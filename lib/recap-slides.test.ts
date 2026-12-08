@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { demoRecap } from "@/lib/demo-recap";
+import { mapRecapPayload } from "@/lib/recap-data";
+import { buildRecapSlides, formatHour, wordComparison } from "@/lib/recap-slides";
+import type { GroupRecap } from "@/lib/types";
+
+const options = { groupName: "The Day Ones", canImport: true };
+const kinds = (recap: GroupRecap, canImport = true) => buildRecapSlides(recap, { ...options, canImport }).map((slide) => slide.kind);
+
+describe("buildRecapSlides", () => {
+  it("tells the full story in order when every stat is available", () => {
+    expect(kinds(demoRecap)).toEqual([
+      "intro", "messages", "months", "busiest-day", "rhythm", "streak", "owls", "mvps",
+      "top-message", "reactions", "media", "words", "fans", "conversation", "eras", "outro",
+    ]);
+  });
+
+  it("computes year-over-year growth only when there is a previous year", () => {
+    const messages = buildRecapSlides(demoRecap, options).find((slide) => slide.kind === "messages");
+    expect(messages).toMatchObject({ growth: expect.closeTo(0.18, 2), previousLabel: "2025" });
+    const noPrevious = buildRecapSlides({ ...demoRecap, previousTotals: null }, options).find((slide) => slide.kind === "messages");
+    expect(noPrevious).toMatchObject({ growth: null, previousLabel: null });
+  });
+
+  it("skips the extra slides for an old import and nudges admins to re-import", () => {
+    const old = { ...demoRecap, metricsVersion: 1 };
+    const admin = kinds(old, true);
+    expect(admin).not.toContain("media");
+    expect(admin).not.toContain("words");
+    expect(admin).not.toContain("fans");
+    expect(admin).not.toContain("conversation");
+    expect(admin.at(-2)).toBe("unlock");
+    expect(kinds(old, false)).not.toContain("unlock");
+  });
+
+  it("still makes a short story for an empty period", () => {
+    const empty = mapRecapPayload({} as Parameters<typeof mapRecapPayload>[0], { label: "2019", kind: "year" });
+    expect(kinds(empty, false)).toEqual(["intro", "messages", "outro"]);
+  });
+
+  it("never describes the top message's content, only its shape", () => {
+    const slide = buildRecapSlides(demoRecap, options).find((item) => item.kind === "top-message");
+    expect(slide).toMatchObject({ hint: "4 words, plus a photo.", likes: 7 });
+  });
+});
+
+describe("recap formatting", () => {
+  it("names hours the way people say them", () => {
+    expect(formatHour(0)).toBe("midnight");
+    expect(formatHour(12)).toBe("noon");
+    expect(formatHour(21)).toBe("9 PM");
+  });
+
+  it("compares word counts to novels or pages", () => {
+    expect(wordComparison(412_870)).toBe("That's about 4.6 novels.");
+    expect(wordComparison(2_750)).toBe("That's about 10 pages of a novel.");
+  });
+});
+
+describe("mapRecapPayload", () => {
+  it("merges reaction keys that share a label and pads hourly buckets", () => {
+    const recap = mapRecapPayload({ top_reactions: [{ key: "emoji", count: 3 }, { key: "Like", count: 2 }, { key: "🔥", count: 4 }], by_hour: [1, 2] } as Parameters<typeof mapRecapPayload>[0], { label: "2026", kind: "year" });
+    expect(recap.topReactions).toEqual([{ label: "Like", count: 5 }, { label: "🔥", count: 4 }]);
+    expect(recap.byHour).toHaveLength(24);
+    expect(recap.byHour.slice(0, 3)).toEqual([1, 2, 0]);
+  });
+});

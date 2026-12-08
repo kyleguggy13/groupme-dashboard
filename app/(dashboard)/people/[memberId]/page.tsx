@@ -25,7 +25,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="page-wrap">
-      <Link className="back-link" href={withPeriodSelection("/people", { period, from, to })}><ChevronLeft size={17} aria-hidden="true" />People</Link>
+      <Link className="back-link" href={withPeriodSelection("/rankings", { period, from, to })}><ChevronLeft size={17} aria-hidden="true" />Rankings</Link>
       <article className="profile-hero card">
         <Avatar name={member.name} initials={member.initials} color={member.color} size="xl" />
         <h1>{member.name}</h1>

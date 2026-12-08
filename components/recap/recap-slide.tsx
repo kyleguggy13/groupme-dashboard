@@ -1,0 +1,343 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight, Check, Heart, Share2 } from "lucide-react";
+import { Avatar } from "@/components/avatar";
+import { useCountUp } from "@/components/recap/use-motion";
+import { compactNumber, fullNumber } from "@/lib/format";
+import type { RecapSlide } from "@/lib/recap-slides";
+import type { RecapMember } from "@/lib/types";
+
+/** Staggers a slide's pieces as they rise in. */
+function rise(step: number): CSSProperties {
+  return { "--step": step } as CSSProperties;
+}
+
+function Kicker({ children, step = 0 }: { children: ReactNode; step?: number }) {
+  return <p className="recap-kicker recap-rise" style={rise(step)}>{children}</p>;
+}
+
+function CountUp({ value, active, format = fullNumber }: { value: number; active: boolean; format?: (value: number) => string }) {
+  const shown = useCountUp(value, active);
+  // Screen readers get the final value, not every frame.
+  return <><span aria-hidden="true">{format(shown)}</span><span className="sr-only">{format(value)}</span></>;
+}
+
+function Award({ icon, label, member, detail, step }: { icon: string; label: string; member: RecapMember; detail: string; step: number }) {
+  return (
+    <div className="recap-award recap-rise" style={rise(step)}>
+      <span className="recap-award-icon" aria-hidden="true">{icon}</span>
+      <Avatar name={member.name} initials={member.initials} color={member.color} size="md" />
+      <span className="recap-award-text">
+        <small>{label}</small>
+        <strong>{member.name}</strong>
+        <span>{detail}</span>
+      </span>
+    </div>
+  );
+}
+
+function Bars({ values, highlight, labels, className }: { values: number[]; highlight: number; labels?: string[]; className: string }) {
+  const max = Math.max(...values, 1);
+  return (
+    <div className={`recap-bars ${className} recap-rise`} style={rise(3)} aria-hidden="true">
+      {values.map((value, index) => (
+        <span key={index} className={index === highlight ? "is-peak" : undefined}>
+          <i style={{ "--h": `${Math.max(3, (value / max) * 100)}%`, "--bar": index } as CSSProperties} />
+          {labels?.[index] && <b>{labels[index]}</b>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ShareButton({ title }: { title: string }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // The person closed the share sheet; nothing to do.
+    }
+  }
+  return (
+    <button type="button" className="recap-button" onClick={share}>
+      {copied ? <><Check size={17} aria-hidden="true" />Link copied</> : <><Share2 size={17} aria-hidden="true" />Share with the group</>}
+    </button>
+  );
+}
+
+function argmax(values: number[]): number {
+  return values.reduce((best, value, index) => (value > values[best] ? index : best), 0);
+}
+
+const HOUR_LABELS = Array.from({ length: 24 }, (_, hour) => (hour === 0 ? "12a" : hour === 6 ? "6a" : hour === 12 ? "12p" : hour === 18 ? "6p" : ""));
+
+export function RecapSlideView({ slide, active, adminHref }: { slide: RecapSlide; active: boolean; adminHref: string }) {
+  return (
+    <div className="recap-slide-body">
+      <SlideContent slide={slide} active={active} adminHref={adminHref} />
+    </div>
+  );
+}
+
+function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active: boolean; adminHref: string }) {
+  switch (slide.kind) {
+    case "intro":
+      return (
+        <div className="recap-center">
+          <Kicker>{slide.groupName}</Kicker>
+          <p className={`${slide.periodLabel.length > 6 ? "recap-big" : "recap-mega"} recap-rise`} style={rise(1)}>{slide.periodLabel}</p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>Recap</h2>
+          <p className="recap-line recap-rise" style={rise(4)}>Every message, like and late-night rant, by the numbers.</p>
+          <p className="recap-hint recap-rise" style={rise(6)}>Tap to begin <ArrowRight size={15} aria-hidden="true" /></p>
+        </div>
+      );
+
+    case "messages":
+      return (
+        <div className="recap-stack">
+          <Kicker>Together you sent</Kicker>
+          <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.messages} active={active} /></p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>messages</h2>
+          <p className="recap-line recap-rise" style={rise(3)}>from {fullNumber(slide.members)} {slide.members === 1 ? "person" : "people"} across {fullNumber(slide.activeDays)} active {slide.activeDays === 1 ? "day" : "days"}.</p>
+          {slide.growth !== null && slide.previousLabel && (
+            <p className="recap-chip recap-rise" style={rise(5)}>
+              {slide.growth >= 0 ? "▲" : "▼"} {Math.abs(Math.round(slide.growth * 100))}% {slide.growth >= 0 ? "more" : "fewer"} than {slide.previousLabel}
+            </p>
+          )}
+        </div>
+      );
+
+    case "months":
+      return (
+        <div className="recap-stack">
+          <Kicker>The busiest month was</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peak.label}</h2>
+          <p className="recap-line recap-rise" style={rise(2)}>{fullNumber(slide.peak.messages)} messages, more than any other month.</p>
+          <Bars className="recap-bars-months" values={slide.months.map((row) => row.messages)} highlight={argmax(slide.months.map((row) => row.messages))} labels={slide.months.length <= 12 ? slide.months.map((row) => row.label.slice(0, 1)) : undefined} />
+        </div>
+      );
+
+    case "busiest-day":
+      return (
+        <div className="recap-stack">
+          <Kicker>One day stood out</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.label}</h2>
+          <p className="recap-mega recap-rise" style={rise(2)}><CountUp value={slide.messages} active={active} /></p>
+          <p className="recap-line recap-rise" style={rise(3)}>messages in a single day.</p>
+          {slide.timesAverage && <p className="recap-chip recap-rise" style={rise(5)}>{slide.timesAverage}× a normal day</p>}
+        </div>
+      );
+
+    case "rhythm":
+      return (
+        <div className="recap-stack">
+          <Kicker>The chat comes alive around</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peakHour}</h2>
+          <Bars className="recap-bars-hours" values={slide.hours} highlight={argmax(slide.hours)} labels={HOUR_LABELS} />
+          <p className="recap-line recap-rise" style={rise(4)}><strong>{slide.topWeekday}s</strong> were the loudest day of the week.</p>
+          <Bars className="recap-bars-weekdays" values={slide.weekdays.map((row) => row.messages)} highlight={argmax(slide.weekdays.map((row) => row.messages))} labels={slide.weekdays.map((row) => row.label)} />
+        </div>
+      );
+
+    case "streak":
+      return (
+        <div className="recap-center">
+          <Kicker>The chat never went quiet for</Kicker>
+          <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.days} active={active} /></p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>days in a row</h2>
+          <p className="recap-chip recap-rise" style={rise(4)}>{slide.range}</p>
+        </div>
+      );
+
+    case "owls":
+      return (
+        <div className="recap-stack">
+          <Kicker>Some of you keep odd hours</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>Night owls &amp; early birds</h2>
+          <div className="recap-awards">
+            {slide.nightOwl && <Award icon="🦉" label="Night owl" member={slide.nightOwl.member} detail={slide.nightOwl.detail} step={3} />}
+            {slide.earlyBird && <Award icon="🌅" label="Early bird" member={slide.earlyBird.member} detail={slide.earlyBird.detail} step={5} />}
+          </div>
+        </div>
+      );
+
+    case "mvps":
+      return (
+        <div className="recap-stack">
+          <Kicker>Keeping the chat alive</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>Your MVPs</h2>
+          <ol className="recap-podium">
+            {slide.podium.map((row, index) => (
+              <li key={row.member.id} className={`recap-rise place-${index + 1}`} style={rise(5 - index * 1.5)}>
+                <Avatar name={row.member.name} initials={row.member.initials} color={row.member.color} size={index === 0 ? "lg" : "md"} />
+                <strong>{row.member.name}</strong>
+                <small>{fullNumber(row.messages)} msgs</small>
+                <span className="recap-podium-block">{index + 1}</span>
+              </li>
+            ))}
+          </ol>
+          {slide.mostLoved && <Award icon="💘" label="Most loved" member={slide.mostLoved.member} detail={slide.mostLoved.detail} step={7} />}
+        </div>
+      );
+
+    case "top-message":
+      return (
+        <div className="recap-stack">
+          <Kicker>The most-liked message</Kicker>
+          <div className="recap-bubble recap-rise" style={rise(2)}>
+            <div className="recap-bubble-head">
+              <Avatar name={slide.member.name} initials={slide.member.initials} color={slide.member.color} size="sm" />
+              <span><strong>{slide.member.name}</strong><small>{slide.date}</small></span>
+            </div>
+            <div className="recap-bubble-lines" aria-hidden="true"><i /><i /><i /></div>
+            <span className="recap-bubble-likes"><Heart size={15} fill="currentColor" aria-hidden="true" />{fullNumber(slide.likes)}</span>
+          </div>
+          <p className="recap-line recap-rise" style={rise(4)}>{slide.hint}</p>
+          {slide.runnersUp.length > 0 && (
+            <p className="recap-small recap-rise" style={rise(6)}>
+              Runners-up: {slide.runnersUp.map((row) => `${row.member.name} (${row.likes})`).join(", ")}
+            </p>
+          )}
+        </div>
+      );
+
+    case "reactions":
+      return (
+        <div className="recap-stack">
+          <Kicker>Your go-to reaction</Kicker>
+          <p className="recap-emoji recap-rise" style={rise(1)}>{slide.reactions[0].label}</p>
+          <ul className="recap-meters">
+            {slide.reactions.map((row, index) => (
+              <li key={row.label} className="recap-rise" style={rise(3 + index)}>
+                <span>{row.label}</span>
+                <span className="recap-meter"><i style={{ "--w": `${Math.max(4, row.share * 100)}%` } as CSSProperties} /></span>
+                <small>{compactNumber(row.count)}</small>
+              </li>
+            ))}
+          </ul>
+          <p className="recap-small recap-rise" style={rise(9)}>{fullNumber(slide.total)} reactions in all.</p>
+        </div>
+      );
+
+    case "media":
+      return (
+        <div className="recap-stack">
+          <Kicker>Worth a thousand words</Kicker>
+          <div className="recap-duo-numbers">
+            <p className="recap-rise" style={rise(1)}><strong><CountUp value={slide.photos} active={active} /></strong><span>photos</span></p>
+            <p className="recap-rise" style={rise(2)}><strong><CountUp value={slide.videos} active={active} /></strong><span>videos</span></p>
+          </div>
+          {slide.photographer && <Award icon="📸" label="Chief photographer" member={slide.photographer.member} detail={slide.photographer.detail} step={4} />}
+        </div>
+      );
+
+    case "words":
+      return (
+        <div className="recap-stack">
+          <Kicker>You typed</Kicker>
+          <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.words} active={active} /></p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>words</h2>
+          <p className="recap-line recap-rise" style={rise(3)}>{slide.comparison}</p>
+          {slide.wordsmith && <Award icon="✍️" label="Wordsmith" member={slide.wordsmith.member} detail={slide.wordsmith.detail} step={5} />}
+        </div>
+      );
+
+    case "fans":
+      return (
+        <div className="recap-stack">
+          <Kicker>Behind every great poster</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>Biggest fans</h2>
+          {slide.biggestFan && (
+            <div className="recap-pair recap-rise" style={rise(3)}>
+              <div className="recap-pair-avatars">
+                <Avatar name={slide.biggestFan.fan.name} initials={slide.biggestFan.fan.initials} color={slide.biggestFan.fan.color} size="lg" />
+                <Heart className="recap-pair-heart" size={26} fill="currentColor" aria-hidden="true" />
+                <Avatar name={slide.biggestFan.idol.name} initials={slide.biggestFan.idol.initials} color={slide.biggestFan.idol.color} size="lg" />
+              </div>
+              <p><strong>{slide.biggestFan.fan.name}</strong> liked <strong>{fullNumber(slide.biggestFan.likes)}</strong> of {slide.biggestFan.idol.name}&apos;s messages.</p>
+            </div>
+          )}
+          {slide.bestDuo && (
+            <p className="recap-chip recap-rise" style={rise(6)}>
+              Best duo: {slide.bestDuo.a.name} &amp; {slide.bestDuo.b.name}, {fullNumber(slide.bestDuo.likes)} likes traded
+            </p>
+          )}
+        </div>
+      );
+
+    case "conversation":
+      return (
+        <div className="recap-stack">
+          <Kicker>Everyone wanted a word with</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>The center of attention</h2>
+          <div className="recap-awards">
+            {slide.mostMentioned && <Award icon="📣" label="Most mentioned" member={slide.mostMentioned.member} detail={slide.mostMentioned.detail} step={3} />}
+            {slide.mostRepliedTo && <Award icon="💬" label="Most replied to" member={slide.mostRepliedTo.member} detail={slide.mostRepliedTo.detail} step={5} />}
+          </div>
+        </div>
+      );
+
+    case "eras":
+      return (
+        <div className="recap-stack">
+          <Kicker>The group went by</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.eras.length === 1 ? "A new name" : `${slide.eras.length} names`}</h2>
+          <ol className="recap-eras">
+            {slide.eras.slice(-5).map((era, index, list) => (
+              <li key={`${era.date}-${era.name}`} className={index === list.length - 1 ? "recap-rise is-current" : "recap-rise"} style={rise(3 + index)}>
+                <strong>{era.name}</strong>
+                <small>{era.date}{era.actor ? ` · named by ${era.actor}` : ""}</small>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+
+    case "unlock":
+      return (
+        <div className="recap-center">
+          <Kicker>There&apos;s more</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>Unlock the rest of your Recap</h2>
+          <p className="recap-line recap-rise" style={rise(2)}>Import the latest GroupMe export to add photos, word counts, biggest fans and who gets mentioned most. Message text still never leaves your browser.</p>
+          <Link className="recap-button recap-rise" style={rise(4)} href={adminHref}>Import again <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      );
+
+    case "outro":
+      return (
+        <div className="recap-stack">
+          <Kicker>{slide.title}.</Kicker>
+          <div className="recap-summary recap-rise" style={rise(1)}>
+            <div className="recap-summary-head">
+              <span>{slide.groupName}</span>
+              <strong>{slide.periodLabel} Recap</strong>
+            </div>
+            <dl>
+              {slide.stats.map((stat) => (
+                <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+              ))}
+            </dl>
+            {slide.topPoster && (
+              <div className="recap-summary-mvp">
+                <Avatar name={slide.topPoster.name} initials={slide.topPoster.initials} color={slide.topPoster.color} size="sm" />
+                <span>MVP <strong>{slide.topPoster.name}</strong></span>
+              </div>
+            )}
+          </div>
+          <div className="recap-rise recap-actions" style={rise(3)}>
+            <ShareButton title={`${slide.groupName}: ${slide.periodLabel} Recap`} />
+          </div>
+        </div>
+      );
+  }
+}
