@@ -41,13 +41,17 @@ function Award({ icon, label, member, detail, step }: { icon: string; label: str
 function Bars({ values, highlight, labels, className }: { values: number[]; highlight: number; labels?: string[]; className: string }) {
   const max = Math.max(...values, 1);
   return (
-    <div className={`recap-bars ${className} recap-rise`} style={rise(3)} aria-hidden="true">
-      {values.map((value, index) => (
-        <span key={index} className={index === highlight ? "is-peak" : undefined}>
-          <i style={{ "--h": `${Math.max(3, (value / max) * 100)}%`, "--bar": index } as CSSProperties} />
-          {labels?.[index] && <b>{labels[index]}</b>}
-        </span>
-      ))}
+    <div className={`recap-chart ${className} recap-rise`} style={rise(3)} aria-hidden="true">
+      <div className="recap-bars">
+        {values.map((value, index) => (
+          <i key={index} className={index === highlight ? "is-peak" : undefined} style={{ "--h": `${Math.max(3, (value / max) * 100)}%`, "--bar": index } as CSSProperties} />
+        ))}
+      </div>
+      {labels && (
+        <div className="recap-bar-labels">
+          {values.map((_, index) => <b key={index}>{labels[index] ?? ""}</b>)}
+        </div>
+      )}
     </div>
   );
 }
@@ -123,7 +127,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           <Kicker>The busiest month was</Kicker>
           <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peak.label}</h2>
           <p className="recap-line recap-rise" style={rise(2)}>{fullNumber(slide.peak.messages)} messages, more than any other month.</p>
-          <Bars className="recap-bars-months" values={slide.months.map((row) => row.messages)} highlight={argmax(slide.months.map((row) => row.messages))} labels={slide.months.length <= 12 ? slide.months.map((row) => row.label.slice(0, 1)) : undefined} />
+          <Bars className="recap-chart-months" values={slide.months.map((row) => row.messages)} highlight={argmax(slide.months.map((row) => row.messages))} labels={slide.months.length <= 12 ? slide.months.map((row) => row.label.slice(0, 1)) : undefined} />
         </div>
       );
 
@@ -143,9 +147,9 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
         <div className="recap-stack">
           <Kicker>The chat comes alive around</Kicker>
           <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peakHour}</h2>
-          <Bars className="recap-bars-hours" values={slide.hours} highlight={argmax(slide.hours)} labels={HOUR_LABELS} />
+          <Bars className="recap-chart-hours" values={slide.hours} highlight={argmax(slide.hours)} labels={HOUR_LABELS} />
           <p className="recap-line recap-rise" style={rise(4)}><strong>{slide.topWeekday}s</strong> were the loudest day of the week.</p>
-          <Bars className="recap-bars-weekdays" values={slide.weekdays.map((row) => row.messages)} highlight={argmax(slide.weekdays.map((row) => row.messages))} labels={slide.weekdays.map((row) => row.label)} />
+          <Bars className="recap-chart-weekdays" values={slide.weekdays.map((row) => row.messages)} highlight={argmax(slide.weekdays.map((row) => row.messages))} labels={slide.weekdays.map((row) => row.label)} />
         </div>
       );
 

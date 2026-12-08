@@ -343,13 +343,19 @@ a.bar-list-row:hover { background: var(--cream); }
 .recap-center .recap-chip { align-self: center; }
 .recap-emoji { margin: 0; font-size: clamp(4.2rem, 21vw, 6.6rem); line-height: 1.05; }
 
-.recap-bars { height: 112px; display: flex; align-items: flex-end; gap: 4px; margin-top: 22px; }
-.recap-bars > span { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
-.recap-bars i { display: block; width: 100%; height: var(--h); border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--tone-fg) 30%, transparent); transform-origin: bottom; animation: recap-grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--bar) * 22ms); }
-.recap-bars .is-peak i { background: var(--tone-fg); }
-.recap-bars b { height: 1em; font-size: .65rem; font-weight: 800; line-height: 1; opacity: .8; white-space: nowrap; }
-.recap-bars-hours { height: 96px; gap: 2px; }
-.recap-bars-weekdays { height: 66px; gap: 6px; margin-top: 12px; }
+/* Bar charts: the bars sit on an axis line and their labels sit in a row underneath. */
+.recap-chart { margin-top: 22px; }
+.recap-bars { height: 112px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid color-mix(in srgb, var(--tone-fg) 35%, transparent); }
+.recap-bars i { flex: 1; min-width: 0; display: block; height: var(--h); border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--tone-fg) 30%, transparent); transform-origin: bottom; animation: recap-grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--bar) * 22ms); }
+.recap-bars i.is-peak { background: var(--tone-fg); }
+.recap-bar-labels { display: flex; gap: 4px; margin-top: 6px; }
+/* Each label is centered under its bar and may spill past the bar's width. */
+.recap-bar-labels b { flex: 1; min-width: 0; display: flex; justify-content: center; font-size: .65rem; font-weight: 800; line-height: 1; opacity: .8; white-space: nowrap; }
+.recap-chart-hours .recap-bars { height: 96px; }
+.recap-chart-hours .recap-bars, .recap-chart-hours .recap-bar-labels { gap: 2px; }
+.recap-chart-weekdays { margin-top: 12px; }
+.recap-chart-weekdays .recap-bars { height: 66px; }
+.recap-chart-weekdays .recap-bars, .recap-chart-weekdays .recap-bar-labels { gap: 6px; }
 
 .recap-awards { display: grid; gap: 10px; margin-top: 22px; }
 .recap-award { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--tone-fg) 12%, transparent); }
@@ -440,9 +446,11 @@ a.bar-list-row:hover { background: var(--cream); }
   .recap-title { font-size: clamp(1.3rem, 6vw, 1.8rem); }
   .recap-line { margin-top: 10px; font-size: .95rem; }
   .recap-emoji { font-size: clamp(3.4rem, 17vw, 5rem); }
-  .recap-bars { height: 92px; margin-top: 16px; }
-  .recap-bars-hours { height: 80px; }
-  .recap-bars-weekdays { height: 52px; margin-top: 8px; }
+  .recap-chart { margin-top: 16px; }
+  .recap-bars { height: 92px; }
+  .recap-chart-hours .recap-bars { height: 80px; }
+  .recap-chart-weekdays { margin-top: 8px; }
+  .recap-chart-weekdays .recap-bars { height: 52px; }
   .recap-podium { margin-top: 14px; }
   .recap-podium-block { height: 38px; font-size: 1.2rem; }
   .recap-podium .place-1 .recap-podium-block { height: 66px; }
