@@ -1,6 +1,6 @@
 # GroupMe DataBoard
 
-An invite-only, mobile-first recap of a GroupMe history. The application is a Next.js PWA backed by Supabase Auth and Postgres. Official GroupMe exports are parsed in a browser worker; raw files, message text, and attachment files are never uploaded.
+A private, mobile-first recap of a GroupMe history. The application is a Next.js PWA backed by Supabase Auth and Postgres. Official GroupMe exports are parsed in a browser worker; raw files, message text, and attachment files are never uploaded.
 
 ## Local preview
 
@@ -18,6 +18,10 @@ The local `.env.local` enables fictional demo data so every screen can be review
 3. Copy `.env.example` into the deployment environment, set `NEXT_PUBLIC_DEMO_MODE=false`, and provide the Supabase URL, publishable key, service-role key, site URL, and `INITIAL_ADMIN_EMAIL`.
 4. Deploy the Next.js project to Vercel, visit `/setup` while signed into the configured Google account, and create the first group.
 5. Upload an official GroupMe ZIP export or `message.json`, review member exclusions, and publish the first sanitized snapshot.
+
+### Who can get in
+
+Anyone can sign in with Google. A Google account that isn't in the group sees **Request access**. The group owner finds each request under **Settings → Access requests**, picks which GroupMe member the person is, and approves or turns them away. Approval makes them a member linked to that GroupMe member; nothing is granted before that. Admins can still send email-locked invite links, which skip the request.
 
 The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
 

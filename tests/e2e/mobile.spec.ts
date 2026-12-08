@@ -76,3 +76,13 @@ test("people are reached from Rankings and /people redirects there", async ({ pa
   await expect(nav.getByRole("link", { name: "Rankings" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".back-link")).toHaveText("Rankings");
 });
+
+test("the owner approves an access request with a GroupMe member", async ({ page }) => {
+  await page.goto("/admin");
+  const requests = page.locator("#access-requests");
+  await expect(requests.getByText("Jamie Park")).toBeVisible();
+  await expect(requests.getByRole("button", { name: "Approve Jamie Park" })).toBeDisabled();
+  await requests.getByLabel("GroupMe member for Jamie Park").selectOption({ index: 1 });
+  await requests.getByRole("button", { name: "Approve Jamie Park" }).click();
+  await expect(requests.getByText("Nobody is waiting for access.")).toBeVisible();
+});

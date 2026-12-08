@@ -21,3 +21,20 @@ export async function getSourceMembers(viewer: Viewer): Promise<{ members: Array
   const supabase=await createClient(); const{data}=await supabase.from("source_members").select("source_user_id,latest_export_name,display_name_override,is_excluded").eq("group_id",viewer.groupId).order("latest_export_name");
   return { members:(data??[]).map((row)=>({id:row.source_user_id,name:row.display_name_override??row.latest_export_name})), excluded:(data??[]).filter((row)=>row.is_excluded).map((row)=>row.source_user_id) };
 }
+
+export interface AccessRequest { id: string; name: string; email: string; avatarUrl: string | null; requestedAt: string; }
+
+/** Only Google profile photos are allowed by next.config; anything else falls back to initials. */
+function googlePhoto(url: string | null): string | null {
+  try { return url && new URL(url).protocol === "https:" && new URL(url).hostname === "lh3.googleusercontent.com" ? url : null; } catch { return null; }
+}
+
+/** People waiting for the owner to let them in. Row-level security returns rows only to the owner. */
+export async function getAccessRequests(viewer: Viewer): Promise<AccessRequest[]> {
+  if (viewer.role !== "owner") return [];
+  if (isDemoMode) return [{ id: "demo-access-request", name: "Jamie Park", email: "jamie@example.com", avatarUrl: null, requestedAt: new Date(Date.UTC(2026, 11, 8, 15)).toISOString() }];
+  const supabase=await createClient();
+  const{data,error}=await supabase.from("access_requests").select("id,email,display_name,avatar_url,created_at").eq("group_id",viewer.groupId).eq("status","pending").order("created_at");
+  if(error||!data)return [];
+  return data.map((row)=>({id:row.id,name:row.display_name,email:row.email,avatarUrl:googlePhoto(row.avatar_url),requestedAt:row.created_at}));
+}
