@@ -16,7 +16,8 @@ export type RecapSlide = SlideBase & (
   | { kind: "owls"; nightOwl: Award | null; earlyBird: Award | null }
   | { kind: "mvps"; podium: Array<{ member: RecapMember; messages: number }>; mostLoved: Award | null }
   | { kind: "top-message"; member: RecapMember; date: string; likes: number; hint: string; runnersUp: Array<{ member: RecapMember; likes: number }> }
-  | { kind: "reactions"; total: number; reactions: Array<{ label: string; count: number; share: number }> }
+  /** likes is plain likes; total and reactions are emoji reactions only. */
+  | { kind: "reactions"; likes: number; total: number; reactions: Array<{ label: string; count: number; share: number }> }
   | { kind: "media"; photos: number; videos: number; photographer: Award | null }
   | { kind: "words"; words: number; comparison: string; wordsmith: Award | null }
   | { kind: "fans"; biggestFan: { fan: RecapMember; idol: RecapMember; likes: number } | null; bestDuo: { a: RecapMember; b: RecapMember; likes: number } | null }
@@ -160,11 +161,15 @@ export function buildRecapSlides(recap: GroupRecap, { groupName, canImport }: Re
     });
   }
 
-  if (recap.topReactions.length > 0 && totals.reactions > 0) {
+  // Plain likes lead the slide, then the go-to emoji reaction. Either half can stand alone.
+  const hasEmoji = recap.topReactions.length > 0 && totals.reactions > 0;
+  if (hasEmoji || totals.plainLikes > 0) {
     slides.push({
-      id: "reactions", kind: "reactions", tone: "yellow", title: `Top reaction: ${recap.topReactions[0].label}`,
-      total: totals.reactions,
-      reactions: recap.topReactions.slice(0, 5).map((row) => ({ ...row, share: row.count / totals.reactions })),
+      id: "reactions", kind: "reactions", tone: "yellow",
+      title: [totals.plainLikes > 0 ? `${fullNumber(totals.plainLikes)} likes` : null, hasEmoji ? `Top reaction: ${recap.topReactions[0].label}` : null].filter(Boolean).join(". "),
+      likes: totals.plainLikes,
+      total: hasEmoji ? totals.reactions : 0,
+      reactions: hasEmoji ? recap.topReactions.slice(0, 5).map((row) => ({ ...row, share: row.count / totals.reactions })) : [],
     });
   }
 

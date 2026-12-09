@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { demoRecap } from "@/lib/demo-recap";
 import { demoData } from "@/lib/demo-data";
-import { initialsFor, reactionLabel } from "@/lib/format";
+import { initialsFor, isPlainLike, reactionLabel } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,8 @@ type MemberRefDto = { member_id: string; display_name: string };
 type RecapPayload = {
   metrics_version: number | null;
   year: number | null;
-  totals: { messages: number; likes: number; reactions: number; active_days: number; members: number; words: number; photos: number; videos: number } | null;
+  /** plain_likes arrives with 202612090003; before it, reactions includes plain likes. */
+  totals: { messages: number; likes: number; plain_likes?: number; reactions: number; active_days: number; members: number; words: number; photos: number; videos: number } | null;
   previous_totals: { messages: number; likes: number } | null;
   by_month: Array<{ month: string; messages: number }> | null;
   by_weekday: number[] | null;
@@ -56,11 +57,21 @@ function numbers(values: number[] | null, length: number): number[] {
 export function mapRecapPayload(payload: RecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }): GroupRecap {
   const totals = payload.totals;
   // The RPC keys reactions by code; merge keys that share a display label ("emoji" and "Like").
+  // Plain likes are set apart from emoji reactions. Since 202612090003 the RPC does that
+  // itself; for an older RPC, take them out of top_reactions and the reaction total here.
   const reactions = new Map<string, number>();
+  let likesInReactions = 0;
   for (const row of payload.top_reactions ?? []) {
     const label = reactionLabel(row.key);
+    if (isPlainLike(label)) {
+      likesInReactions += Number(row.count);
+      continue;
+    }
     reactions.set(label, (reactions.get(label) ?? 0) + Number(row.count));
   }
+  const splitByRpc = totals?.plain_likes !== undefined && totals?.plain_likes !== null;
+  const plainLikes = splitByRpc ? Number(totals?.plain_likes) : likesInReactions;
+  const emojiTotal = Math.max(0, Number(totals?.reactions ?? 0) - (splitByRpc ? 0 : likesInReactions));
   return {
     periodLabel: period.label,
     periodKind: period.kind,
@@ -69,7 +80,8 @@ export function mapRecapPayload(payload: RecapPayload, period: { label: string; 
     totals: {
       messages: Number(totals?.messages ?? 0),
       likes: Number(totals?.likes ?? 0),
-      reactions: Number(totals?.reactions ?? 0),
+      plainLikes,
+      reactions: emojiTotal,
       activeDays: Number(totals?.active_days ?? 0),
       members: Number(totals?.members ?? 0),
       words: Number(totals?.words ?? 0),
