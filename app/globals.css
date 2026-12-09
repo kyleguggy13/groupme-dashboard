@@ -279,6 +279,23 @@ a.bar-list-row:hover { background: var(--cream); }
 .bar-list-value { color: var(--ink-soft); font-size: .85rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .bar-list-track { grid-column: 1 / -1; height: 7px; overflow: hidden; border-radius: 999px; background: rgba(23,24,47,.06); }
 .bar-list-track > span { display: block; height: 100%; border-radius: inherit; }
+.name-ranking { padding: 18px 16px 12px; margin-bottom: 14px; }
+.name-ranking-title { margin: 0; font-family: var(--font-display), system-ui, sans-serif; font-size: 1rem; }
+.name-ranking-note { margin: 4px 0 8px; color: var(--ink-soft); font-size: .8rem; line-height: 1.4; }
+.name-ranking-list { margin: 0; padding: 0; list-style: none; }
+.name-ranking-row { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; align-items: start; padding: 10px 4px; }
+.name-ranking-list > .name-ranking-row + .name-ranking-row, .name-ranking-more .name-ranking-list > .name-ranking-row:first-child { border-top: 1px solid var(--line); }
+.name-ranking-rank { padding-top: 1px; color: var(--ink-soft); font-size: .85rem; font-variant-numeric: tabular-nums; font-weight: 800; text-align: right; }
+.name-ranking-body { display: grid; gap: 5px; min-width: 0; }
+.name-ranking-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.name-ranking-name { min-width: 0; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
+.name-ranking-days { flex: none; color: var(--ink-soft); font-size: .85rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.name-ranking-track { height: 7px; overflow: hidden; border-radius: 999px; background: rgba(23,24,47,.06); }
+.name-ranking-track > span { display: block; height: 100%; border-radius: inherit; background: var(--coral); }
+.name-ranking-current .name-ranking-track > span { background: var(--violet); }
+.name-ranking-row small { color: var(--ink-soft); font-size: .75rem; font-weight: 600; }
+.name-ranking-current small { color: var(--violet); font-weight: 750; }
+.name-ranking-more summary { min-height: 44px; display: flex; align-items: center; padding: 0 4px; border-top: 1px solid var(--line); color: var(--violet); font-size: .85rem; font-weight: 750; cursor: pointer; }
 .skeleton-list { display: grid; gap: 10px; }
 .skeleton { overflow: hidden; background: #e9e5dc; position: relative; }
 .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shimmer 1.4s infinite; }

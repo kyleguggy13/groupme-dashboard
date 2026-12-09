@@ -3,8 +3,9 @@ import { ActivityChart } from "@/components/activity-chart";
 import { BarList } from "@/components/bar-list";
 import { HistoryList } from "@/components/history-list";
 import { MemberFilter } from "@/components/member-filter";
+import { NameRanking } from "@/components/name-ranking";
 import { PageHeader, SectionHeading } from "@/components/page-header";
-import { getDashboardData } from "@/lib/dashboard-data";
+import { getDashboardData, getNameRanking } from "@/lib/dashboard-data";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
 
@@ -16,6 +17,7 @@ export default async function Timeline({ searchParams }: { searchParams: Promise
   const viewer = await getViewer();
   const { period, from, to, member } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to, member, "timeline");
+  const nameRanking = await getNameRanking(viewer, data.availableYears, period, from, to);
   const filteredName = member ? data.members.find((item) => item.id === member)?.name : undefined;
 
   return (
@@ -46,6 +48,7 @@ export default async function Timeline({ searchParams }: { searchParams: Promise
 
       <section className="section">
         <SectionHeading eyebrow="Group history" title="The name and description archives" />
+        <NameRanking items={nameRanking} />
         <HistoryList events={data.history} />
       </section>
     </div>

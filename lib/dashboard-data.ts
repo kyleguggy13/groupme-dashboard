@@ -2,6 +2,7 @@ import { cache } from "react";
 import { demoData } from "@/lib/demo-data";
 import { emojiReactions, initialsFor, topEmojiReaction } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
+import { localDate, rankGroupNames, type NameRankingItem } from "@/lib/name-ranking";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { DashboardData, GroupHistoryEvent, MemberStat, RankingDto, RecapSummaryDto, Viewer } from "@/lib/types";
@@ -120,4 +121,36 @@ export const getDashboardData = cache(async (
       .map(([name, value], index) => ({ name, value, color: REACTION_COLORS[index] })),
     lastImportedAt: summary?.last_imported_at ? String(summary.last_imported_at) : null,
   };
+});
+
+/**
+ * Group names ranked by how many days each one stood, inside the selected period.
+ * Reads the whole rename history (not just the period), so a name set before the
+ * period starts still gets its days inside it.
+ */
+export const getNameRanking = cache(async (
+  viewer: Viewer,
+  availableYears: number[],
+  period?: string,
+  customFrom?: string,
+  customTo?: string,
+): Promise<NameRankingItem[]> => {
+  const window = resolvePeriod(period, availableYears, customFrom, customTo);
+  const timeZone = viewer.groupTimezone || "UTC";
+  const options = { timeZone, today: localDate(new Date(), timeZone), from: window.from?.slice(0, 10) ?? null, to: window.to?.slice(0, 10) ?? null };
+  if (isDemoMode) return rankGroupNames(demoData.history, options);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_group_history", { p_group_id: viewer.groupId, p_from: null, p_to: null });
+  if (error) {
+    console.error("Dashboard RPC failed", { rpc: "get_group_history", code: error.code, message: error.message, details: error.details, hint: error.hint });
+    throw new Error(`get_group_history failed: ${error.message}`);
+  }
+  const events = ((data ?? []) as NonNullable<DashboardPayload["history"]>).map((row): GroupHistoryEvent => ({
+    id: String(row.event_id),
+    date: String(row.occurred_at),
+    type: String(row.event_type),
+    title: String(row.display_value ?? ""),
+  }));
+  return rankGroupNames(events, options);
 });
