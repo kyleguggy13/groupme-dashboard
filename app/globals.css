@@ -586,3 +586,20 @@ a.bar-list-row:hover { background: var(--cream); }
 @media (min-width: 920px) {
   .recap-page:has(.recap-switch) .recap-stage { height: min(840px, max(600px, calc(100dvh - 112px - 68px))); }
 }
+
+/* Visit log (owner only) */
+.visit-grid { display: grid; gap: 16px; align-items: start; }
+.visit-grid > .bar-list { margin: 0; }
+.visit-person { align-items: flex-start; }
+.visit-person > span:nth-child(2) small + small { white-space: normal; }
+.visit-count { flex: none; padding-top: 3px; color: var(--ink-soft); font-size: .78rem; font-variant-numeric: tabular-nums; font-weight: 800; }
+.visit-recent { display: grid; margin: 0; padding: 0; list-style: none; }
+.visit-recent li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
+.visit-recent li:last-child { border-bottom: 0; }
+.visit-recent li > span { min-width: 0; overflow-wrap: anywhere; }
+.visit-recent time { flex: none; color: var(--ink-soft); font-size: .75rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.settings-card > p.visit-empty { margin: 0; font-style: italic; }
+@media (min-width: 920px) {
+  .visit-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .visit-grid > :first-child { grid-row: span 2; }
+}
