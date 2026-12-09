@@ -1,3 +1,4 @@
+import { AWARD_BY_ID, type AwardId } from "@/lib/awards";
 import { compactNumber, fullNumber } from "@/lib/format";
 import type { GroupRecap, MemberRecap, RecapMember } from "@/lib/types";
 
@@ -251,23 +252,22 @@ export function ordinal(value: number): string {
 export function memberAwards(memberId: string, group: GroupRecap | null): Array<{ icon: string; label: string; detail: string }> {
   if (!group) return [];
   const awards: Array<{ icon: string; label: string; detail: string }> = [];
+  const add = (id: AwardId, detail: string) => awards.push({ icon: AWARD_BY_ID[id].icon, label: AWARD_BY_ID[id].label, detail });
   const podium = group.topPosters.findIndex((row) => row.member.id === memberId);
-  if (podium >= 0) {
-    awards.push({ icon: ["🏆", "🥈", "🥉"][podium], label: podium === 0 ? "MVP" : `${ordinal(podium + 1)} most messages`, detail: `${fullNumber(group.topPosters[podium].messages)} messages` });
-  }
-  if (group.mostLoved?.member.id === memberId) awards.push({ icon: "💘", label: "Most loved", detail: `${group.mostLoved.rate.toFixed(2)} likes per message` });
-  if (group.nightOwl?.member.id === memberId) awards.push({ icon: "🦉", label: "Night owl", detail: `${percent(group.nightOwl.share)} of your messages after midnight` });
-  if (group.earlyBird?.member.id === memberId) awards.push({ icon: "🌅", label: "Early bird", detail: `${percent(group.earlyBird.share)} of your messages before 8 AM` });
-  if (group.topMessages[0]?.member.id === memberId) awards.push({ icon: "🔝", label: "Most-liked message", detail: `${fullNumber(group.topMessages[0].likes)} likes on one message` });
-  if (group.photographer?.member.id === memberId) awards.push({ icon: "📸", label: "Chief photographer", detail: `${fullNumber(group.photographer.count)} photos and videos` });
-  if (group.wordsmith?.member.id === memberId) awards.push({ icon: "✍️", label: "Wordsmith", detail: `${group.wordsmith.avgWords} words per message` });
-  if (group.biggestFan?.fan.id === memberId) awards.push({ icon: "🙌", label: "Biggest fan", detail: `You liked ${fullNumber(group.biggestFan.likes)} of ${group.biggestFan.idol.name}'s messages` });
+  if (podium >= 0 && podium < 3) add((["mvp", "second", "third"] as const)[podium], `${fullNumber(group.topPosters[podium].messages)} messages`);
+  if (group.mostLoved?.member.id === memberId) add("most-loved", `${group.mostLoved.rate.toFixed(2)} likes per message`);
+  if (group.nightOwl?.member.id === memberId) add("night-owl", `${percent(group.nightOwl.share)} of your messages after midnight`);
+  if (group.earlyBird?.member.id === memberId) add("early-bird", `${percent(group.earlyBird.share)} of your messages before 8 AM`);
+  if (group.topMessages[0]?.member.id === memberId) add("most-liked-message", `${fullNumber(group.topMessages[0].likes)} likes on one message`);
+  if (group.photographer?.member.id === memberId) add("photographer", `${fullNumber(group.photographer.count)} photos and videos`);
+  if (group.wordsmith?.member.id === memberId) add("wordsmith", `${group.wordsmith.avgWords} words per message`);
+  if (group.biggestFan?.fan.id === memberId) add("biggest-fan", `You liked ${fullNumber(group.biggestFan.likes)} of ${group.biggestFan.idol.name}'s messages`);
   if (group.bestDuo && (group.bestDuo.a.id === memberId || group.bestDuo.b.id === memberId)) {
     const partner = group.bestDuo.a.id === memberId ? group.bestDuo.b : group.bestDuo.a;
-    awards.push({ icon: "👯", label: "Best duo", detail: `With ${partner.name}, ${fullNumber(group.bestDuo.likes)} likes traded` });
+    add("best-duo", `With ${partner.name}, ${fullNumber(group.bestDuo.likes)} likes traded`);
   }
-  if (group.mostMentioned?.member.id === memberId) awards.push({ icon: "📣", label: "Most mentioned", detail: `@mentioned ${fullNumber(group.mostMentioned.count)} times` });
-  if (group.mostRepliedTo?.member.id === memberId) awards.push({ icon: "💬", label: "Most replied to", detail: `${fullNumber(group.mostRepliedTo.count)} replies to your messages` });
+  if (group.mostMentioned?.member.id === memberId) add("most-mentioned", `@mentioned ${fullNumber(group.mostMentioned.count)} times`);
+  if (group.mostRepliedTo?.member.id === memberId) add("most-replied-to", `${fullNumber(group.mostRepliedTo.count)} replies to your messages`);
   return awards;
 }
 

@@ -567,6 +567,21 @@ a.bar-list-row:hover { background: var(--cream); }
 .recap-switch { width: min(100%, 480px); margin-inline: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .recap-switch .segmented { flex: 0 0 auto; }
 .recap-switch .segment-button { display: inline-flex; align-items: center; min-width: 72px; justify-content: center; font-size: .85rem; text-decoration: none; }
+.award-list { display: grid; gap: 10px; margin: 8px 0 0; }
+@media (min-width: 760px) { .award-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.award-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: start; padding: 16px; }
+.award-row.is-self { border-color: rgba(120,104,230,.5); box-shadow: 0 0 0 2px rgba(120,104,230,.18), var(--shadow); }
+.award-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--yellow-soft); font-size: 1.45rem; line-height: 1; }
+.award-body { min-width: 0; }
+.award-body h2 { margin: 2px 0 3px; font-size: 1.05rem; letter-spacing: -.02em; }
+.award-body > p { margin: 0; color: var(--ink-soft); font-size: .8rem; line-height: 1.4; }
+.award-holder { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+.award-avatars { display: flex; flex: none; }
+.award-avatars > * + * { margin-left: -8px; }
+.award-holder-text { min-width: 0; font-size: .85rem; font-weight: 800; }
+.award-holder-text a { color: var(--ink); }
+.award-holder-text small { display: block; margin-top: 1px; color: var(--ink-soft); font-size: .75rem; font-weight: 650; }
+.award-body > p.award-empty { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); font-style: italic; }
 .recap-page:has(.recap-switch) .recap-stage { height: max(440px, calc(100dvh - 84px - 104px - 68px - env(safe-area-inset-bottom))); }
 @media (min-width: 920px) {
   .recap-page:has(.recap-switch) .recap-stage { height: min(840px, max(600px, calc(100dvh - 112px - 68px))); }
