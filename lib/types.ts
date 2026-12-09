@@ -96,7 +96,11 @@ export interface GroupRecap {
   year: number | null;
   /** 1 for imports made before message length, likers, mentions and replies were kept. */
   metricsVersion: number;
-  totals: { messages: number; likes: number; reactions: number; activeDays: number; members: number; words: number; photos: number; videos: number };
+  /**
+   * likes counts everyone in favorited_by. plainLikes counts only plain likes, and
+   * reactions counts only emoji reactions, so plainLikes + reactions is the same total.
+   */
+  totals: { messages: number; likes: number; plainLikes: number; reactions: number; activeDays: number; members: number; words: number; photos: number; videos: number };
   /** The year before, for year-over-year growth. Null when not a calendar year or no data. */
   previousTotals: { messages: number; likes: number } | null;
   /** First day of each month ("YYYY-MM-01") with messages, oldest first. */
@@ -108,6 +112,7 @@ export interface GroupRecap {
   busiestDay: { date: string; messages: number } | null;
   longestStreak: { days: number; start: string; end: string } | null;
   topMessages: Array<{ member: RecapMember; date: string; likes: number; words: number; attachmentTypes: string[] }>;
+  /** Emoji reactions only, most used first. */
   topReactions: Array<{ label: string; count: number }>;
   topPosters: Array<{ member: RecapMember; messages: number; likes: number }>;
   mostLoved: { member: RecapMember; messages: number; likes: number; rate: number } | null;

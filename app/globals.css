@@ -344,6 +344,11 @@ a.bar-list-row:hover { background: var(--cream); }
 .recap-chip { align-self: flex-start; margin: 18px 0 0; padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--tone-fg) 14%, transparent); font-size: .9rem; font-weight: 800; }
 .recap-center .recap-chip { align-self: center; }
 .recap-emoji { margin: 0; font-size: clamp(4.2rem, 21vw, 6.6rem); line-height: 1.05; }
+.recap-emoji.is-compact { font-size: clamp(3.4rem, 16vw, 5rem); }
+/* Likes lead the reactions slide, above the go-to emoji reaction. */
+.recap-likes { margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid color-mix(in srgb, var(--tone-fg) 25%, transparent); }
+.recap-likes-count { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--font-display), system-ui, sans-serif; font-size: clamp(2.6rem, 13vw, 4rem); font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.recap-likes-heart { width: .72em; height: .72em; flex: none; }
 
 /* Bar charts: the bars sit on an axis line and their labels sit in a row underneath. */
 .recap-chart { margin-top: 22px; }
@@ -448,6 +453,9 @@ a.bar-list-row:hover { background: var(--cream); }
   .recap-title { font-size: clamp(1.3rem, 6vw, 1.8rem); }
   .recap-line { margin-top: 10px; font-size: .95rem; }
   .recap-emoji { font-size: clamp(3.4rem, 17vw, 5rem); }
+  .recap-emoji.is-compact { font-size: clamp(2.8rem, 13vw, 3.8rem); }
+  .recap-likes { margin-bottom: 18px; padding-bottom: 16px; }
+  .recap-likes-count { font-size: clamp(2.2rem, 11vw, 3rem); }
   .recap-chart { margin-top: 16px; }
   .recap-bars { height: 92px; }
   .recap-chart-hours .recap-bars { height: 80px; }

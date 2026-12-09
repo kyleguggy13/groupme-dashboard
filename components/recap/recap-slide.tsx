@@ -215,23 +215,40 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
         </div>
       );
 
-    case "reactions":
+    case "reactions": {
+      // Plain likes first, then the go-to emoji reaction. Likes are left out of the emoji bars.
+      const hasLikes = slide.likes > 0;
+      const offset = hasLikes ? 3 : 0;
       return (
         <div className="recap-stack">
-          <Kicker>Your go-to reaction</Kicker>
-          <p className="recap-emoji recap-rise" style={rise(1)}>{slide.reactions[0].label}</p>
-          <ul className="recap-meters">
-            {slide.reactions.map((row, index) => (
-              <li key={row.label} className="recap-rise" style={rise(3 + index)}>
-                <span>{row.label}</span>
-                <span className="recap-meter"><i style={{ "--w": `${Math.max(4, row.share * 100)}%` } as CSSProperties} /></span>
-                <small>{compactNumber(row.count)}</small>
-              </li>
-            ))}
-          </ul>
-          <p className="recap-small recap-rise" style={rise(9)}>{fullNumber(slide.total)} reactions in all.</p>
+          {hasLikes && (
+            <div className="recap-likes">
+              <Kicker>Likes</Kicker>
+              <p className="recap-likes-count recap-rise" style={rise(1)}>
+                <Heart className="recap-likes-heart" fill="currentColor" aria-hidden="true" />
+                <CountUp value={slide.likes} active={active} />
+              </p>
+            </div>
+          )}
+          {slide.reactions.length > 0 && (
+            <>
+              <Kicker step={offset}>Your go-to reaction</Kicker>
+              <p className={`recap-emoji${hasLikes ? " is-compact" : ""} recap-rise`} style={rise(offset + 1)}>{slide.reactions[0].label}</p>
+              <ul className="recap-meters">
+                {slide.reactions.map((row, index) => (
+                  <li key={row.label} className="recap-rise" style={rise(offset + 3 + index)}>
+                    <span>{row.label}</span>
+                    <span className="recap-meter"><i style={{ "--w": `${Math.max(4, row.share * 100)}%` } as CSSProperties} /></span>
+                    <small>{compactNumber(row.count)}</small>
+                  </li>
+                ))}
+              </ul>
+              <p className="recap-small recap-rise" style={rise(offset + 9)}>{fullNumber(slide.total)} emoji {slide.total === 1 ? "reaction" : "reactions"} in all.</p>
+            </>
+          )}
         </div>
       );
+    }
 
     case "media":
       return (

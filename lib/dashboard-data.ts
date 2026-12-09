@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { demoData } from "@/lib/demo-data";
-import { initialsFor, labelReactions, reactionLabel } from "@/lib/format";
+import { emojiReactions, initialsFor, topEmojiReaction } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -74,8 +74,10 @@ export const getDashboardData = cache(async (
   const summary = payload.summary;
   const rankings = payload.rankings ?? [];
 
+  // Emoji reactions only: plain likes have their own counts (favorites), so they stay
+  // out of the reaction mix, the top reaction and each member's reactions.
   const reactionTotals = rankings.reduce<Record<string, number>>((totals, row) => {
-    Object.entries(labelReactions(row.reaction_counts ?? {})).forEach(([key, count]) => { totals[key] = (totals[key] ?? 0) + count; });
+    Object.entries(emojiReactions(row.reaction_counts ?? {})).forEach(([key, count]) => { totals[key] = (totals[key] ?? 0) + count; });
     return totals;
   }, {});
 
@@ -88,7 +90,7 @@ export const getDashboardData = cache(async (
     favorites: Number(row.favorite_count),
     favoriteRate: row.favorite_rate === null ? null : Number(row.favorite_rate),
     rank: index + 1,
-    reactions: labelReactions(row.reaction_counts ?? {}),
+    reactions: emojiReactions(row.reaction_counts ?? {}),
   }));
 
   return {
@@ -100,7 +102,8 @@ export const getDashboardData = cache(async (
       favorites: Number(summary?.favorite_count ?? 0),
       members: Number(summary?.member_count ?? 0),
       activeDays: Number(summary?.active_days ?? 0),
-      topReaction: summary?.top_reaction ? reactionLabel(summary.top_reaction) : "—",
+      // Taken from the rankings rather than summary.top_reaction, which counts plain likes.
+      topReaction: topEmojiReaction(reactionTotals) ?? "—",
     },
     members,
     trend: (payload.trend ?? []).map((row) => ({ label: String(row.label), messages: Number(row.message_count), favorites: Number(row.favorite_count) })),
