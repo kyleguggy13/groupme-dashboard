@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { LayoutGrid, Pause, Play } from "lucide-react";
 import { RecapSlideView } from "@/components/recap/recap-slide";
 import { useReducedMotion } from "@/components/recap/use-motion";
@@ -15,7 +15,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && Boolean(target.closest("input, select, textarea, [contenteditable='true']"));
 }
 
-export function RecapStory({ slides, groupName, periodLabel, adminHref }: { slides: RecapSlide[]; groupName: string; periodLabel: string; adminHref: string }) {
+export function RecapStory({ slides, groupName, periodLabel, adminHref, title = `${periodLabel} Recap`, header }: { slides: RecapSlide[]; groupName: string; periodLabel: string; adminHref: string; /** Defaults to "2026 Recap". */ title?: string; /** Shown above the story, such as the Group / You switch. */ header?: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<"story" | "grid">("story");
   const [paused, setPaused] = useState(false);
@@ -98,11 +98,12 @@ export function RecapStory({ slides, groupName, periodLabel, adminHref }: { slid
 
   return (
     <div className="recap-page">
+      {header}
       {mode === "grid" && (
         <header className="recap-toolbar">
           <div>
             <span className="eyebrow">{groupName}</span>
-            <h1>{periodLabel} Recap</h1>
+            <h1>{title}</h1>
           </div>
           <button type="button" className="recap-toggle" onClick={() => setMode("story")}>
             <Play size={16} aria-hidden="true" />Play story
@@ -111,7 +112,7 @@ export function RecapStory({ slides, groupName, periodLabel, adminHref }: { slid
       )}
 
       {mode === "story" ? (
-        <section className="recap-story" aria-roledescription="carousel" aria-label={`${periodLabel} Recap`}>
+        <section className="recap-story" aria-roledescription="carousel" aria-label={title}>
           <div
             className={`recap-stage tone-${slide.tone}${held ? " is-held" : ""}`}
             onPointerDown={onPointerDown}
@@ -133,7 +134,7 @@ export function RecapStory({ slides, groupName, periodLabel, adminHref }: { slid
               ))}
             </div>
             <div className="recap-stage-head">
-              <h1><span className="sr-only">{groupName}: </span>{periodLabel} Recap</h1>
+              <h1><span className="sr-only">{groupName}: </span>{title}</h1>
               <div className="recap-stage-actions">
                 {autoplay && (
                   <button type="button" className="recap-icon-button" onClick={() => setPaused((value) => !value)} aria-label={paused ? "Play the story" : "Pause the story"} aria-pressed={paused}>
@@ -154,7 +155,7 @@ export function RecapStory({ slides, groupName, periodLabel, adminHref }: { slid
           <p className="sr-only" aria-live="polite">Slide {index + 1} of {slides.length}: {slide.title}</p>
         </section>
       ) : (
-        <ol className="recap-grid" aria-label={`All ${slides.length} Recap slides`}>
+        <ol className="recap-grid" aria-label={`All ${slides.length} slides of ${title}`}>
           {slides.map((item, position) => (
             <li key={item.id}>
               <article className={`recap-tile tone-${item.tone}`} aria-label={item.title}>

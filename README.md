@@ -23,6 +23,10 @@ The local `.env.local` enables fictional demo data so every screen can be review
 
 Anyone can sign in with Google. A Google account that isn't in the group sees **Request access**. The group owner finds each request under **Settings → Access requests**, picks which GroupMe member the person is, and approves or turns them away. Approval makes them a member linked to that GroupMe member; nothing is granted before that. Admins can still send email-locked invite links, which skip the request.
 
+### Your own Recap
+
+**Recap → You** (`/recap/me`) plays a Recap about the signed-in member: their messages and share of the chat, rank, rhythm, streak, most-liked message, likes and reactions on their messages, who likes them most and who they like most, mentions and replies, and any group awards they won. It opens on the GroupMe member linked to their account; an unlinked account sees how to get linked. Any member can also open anyone else's with the picker, like the People pages. It's built by `get_member_recap` (migration `202612090004_member_recap.sql`).
+
 The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
 
 ## Commands

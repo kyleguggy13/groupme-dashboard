@@ -50,6 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
               Top {topPercent(self.rank, data.members.length)}% of the chat
               {selfTopReaction ? <>. Your most common reaction: {selfTopReaction}.</> : "."}
             </p>
+            <Link className="button button-light recap-action" href={withPeriodSelection("/recap/me", periodSelection)}>Play your Recap <ArrowRight size={15} aria-hidden="true" /></Link>
           </article>
         ) : (
           <article className="recap-card card">

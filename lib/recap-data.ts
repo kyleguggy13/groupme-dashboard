@@ -1,11 +1,11 @@
 import { cache } from "react";
-import { demoRecap } from "@/lib/demo-recap";
+import { demoMemberRecap, demoRecap } from "@/lib/demo-recap";
 import { demoData } from "@/lib/demo-data";
 import { initialsFor, isPlainLike, reactionLabel } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import type { GroupRecap, RecapMember, Viewer } from "@/lib/types";
+import type { GroupRecap, MemberRecap, RecapMember, Viewer } from "@/lib/types";
 
 /** Avatar tones, matching the .avatar-* classes in globals.css. */
 const TONES = ["violet", "coral", "mint", "blue", "yellow", "pink", "teal"];
@@ -53,15 +53,15 @@ function numbers(values: number[] | null, length: number): number[] {
   return Array.from({ length }, (_, index) => Number(values?.[index] ?? 0));
 }
 
-/** Maps the get_group_recap JSON to the shape the slides use. Exported for tests. */
-export function mapRecapPayload(payload: RecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }): GroupRecap {
-  const totals = payload.totals;
-  // The RPC keys reactions by code; merge keys that share a display label ("emoji" and "Like").
-  // Plain likes are set apart from emoji reactions. Since 202612090003 the RPC does that
-  // itself; for an older RPC, take them out of top_reactions and the reaction total here.
+/**
+ * The RPC keys reactions by code; merge keys that share a display label ("emoji" and "Like").
+ * Plain likes are set apart from emoji reactions. Since 202612090003 the RPC does that
+ * itself; for an older RPC, take them out of top_reactions and the reaction total here.
+ */
+function splitReactions(rows: Array<{ key: string; count: number }> | null | undefined, totals: { reactions?: number; plain_likes?: number } | null | undefined) {
   const reactions = new Map<string, number>();
   let likesInReactions = 0;
-  for (const row of payload.top_reactions ?? []) {
+  for (const row of rows ?? []) {
     const label = reactionLabel(row.key);
     if (isPlainLike(label)) {
       likesInReactions += Number(row.count);
@@ -70,8 +70,17 @@ export function mapRecapPayload(payload: RecapPayload, period: { label: string; 
     reactions.set(label, (reactions.get(label) ?? 0) + Number(row.count));
   }
   const splitByRpc = totals?.plain_likes !== undefined && totals?.plain_likes !== null;
-  const plainLikes = splitByRpc ? Number(totals?.plain_likes) : likesInReactions;
-  const emojiTotal = Math.max(0, Number(totals?.reactions ?? 0) - (splitByRpc ? 0 : likesInReactions));
+  return {
+    topReactions: Array.from(reactions, ([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
+    plainLikes: splitByRpc ? Number(totals?.plain_likes) : likesInReactions,
+    emojiTotal: Math.max(0, Number(totals?.reactions ?? 0) - (splitByRpc ? 0 : likesInReactions)),
+  };
+}
+
+/** Maps the get_group_recap JSON to the shape the slides use. Exported for tests. */
+export function mapRecapPayload(payload: RecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }): GroupRecap {
+  const totals = payload.totals;
+  const { topReactions, plainLikes, emojiTotal } = splitReactions(payload.top_reactions, totals);
   return {
     periodLabel: period.label,
     periodKind: period.kind,
@@ -95,7 +104,7 @@ export function mapRecapPayload(payload: RecapPayload, period: { label: string; 
     busiestDay: payload.busiest_day ? { date: String(payload.busiest_day.date), messages: Number(payload.busiest_day.messages) } : null,
     longestStreak: payload.longest_streak ? { days: Number(payload.longest_streak.days), start: String(payload.longest_streak.start), end: String(payload.longest_streak.end) } : null,
     topMessages: (payload.top_messages ?? []).map((row) => ({ member: member(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
-    topReactions: Array.from(reactions, ([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
+    topReactions,
     topPosters: (payload.top_posters ?? []).map((row) => ({ member: member(row), messages: Number(row.messages), likes: Number(row.likes) })),
     mostLoved: payload.most_loved ? { member: member(payload.most_loved), messages: Number(payload.most_loved.messages), likes: Number(payload.most_loved.likes), rate: Number(payload.most_loved.rate) } : null,
     nightOwl: payload.night_owl ? { member: member(payload.night_owl), messages: Number(payload.night_owl.messages), share: Number(payload.night_owl.share) } : null,
@@ -134,4 +143,111 @@ export const getGroupRecap = cache(async (viewer: Viewer, period?: string, custo
   const payload = (data ?? {}) as RecapPayload;
   const label = window?.shortLabel ?? yearWindow(Number(payload.year ?? new Date().getFullYear())).shortLabel;
   return mapRecapPayload(payload, { label, kind });
+});
+
+type CountRefDto = MemberRefDto & { count: number };
+type MemberRecapPayload = {
+  metrics_version: number | null;
+  year: number | null;
+  member: MemberRefDto | null;
+  totals: {
+    messages: number; likes: number; plain_likes?: number; reactions: number; active_days: number; words: number;
+    photos: number; videos: number; night: number; early: number; likes_given: number; mentions: number; replies: number;
+  } | null;
+  group_totals: { messages: number; members: number; words: number } | null;
+  rank: { messages: number; likes: number; of: number } | null;
+  previous_totals: { messages: number; likes: number } | null;
+  by_month: Array<{ month: string; messages: number }> | null;
+  by_weekday: number[] | null;
+  by_hour: number[] | null;
+  busiest_day: { date: string; messages: number } | null;
+  longest_streak: { days: number; start: string; end: string } | null;
+  top_messages: Array<MemberRefDto & { date: string; likes: number; words: number; attachment_types: string[] }> | null;
+  top_reactions: Array<{ key: string; count: number }> | null;
+  biggest_fan: CountRefDto | null;
+  favorite_member: CountRefDto | null;
+  reply_partner: CountRefDto | null;
+};
+
+function counted(ref: CountRefDto | null | undefined): { member: RecapMember; count: number } | null {
+  return ref ? { member: member(ref), count: Number(ref.count) } : null;
+}
+
+/** Maps the get_member_recap JSON to the shape the personal slides use. Exported for tests. */
+export function mapMemberRecapPayload(payload: MemberRecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }, fallback: MemberRefDto): MemberRecap {
+  const totals = payload.totals;
+  const { topReactions, plainLikes, emojiTotal } = splitReactions(payload.top_reactions, totals);
+  return {
+    periodLabel: period.label,
+    periodKind: period.kind,
+    year: payload.year === null || payload.year === undefined ? null : Number(payload.year),
+    metricsVersion: Number(payload.metrics_version ?? 1),
+    member: member(payload.member ?? fallback),
+    totals: {
+      messages: Number(totals?.messages ?? 0),
+      likes: Number(totals?.likes ?? 0),
+      plainLikes,
+      reactions: emojiTotal,
+      activeDays: Number(totals?.active_days ?? 0),
+      words: Number(totals?.words ?? 0),
+      photos: Number(totals?.photos ?? 0),
+      videos: Number(totals?.videos ?? 0),
+      night: Number(totals?.night ?? 0),
+      early: Number(totals?.early ?? 0),
+      likesGiven: Number(totals?.likes_given ?? 0),
+      mentions: Number(totals?.mentions ?? 0),
+      replies: Number(totals?.replies ?? 0),
+    },
+    groupTotals: {
+      messages: Number(payload.group_totals?.messages ?? 0),
+      members: Number(payload.group_totals?.members ?? 0),
+      words: Number(payload.group_totals?.words ?? 0),
+    },
+    rank: payload.rank ? { messages: Number(payload.rank.messages), likes: Number(payload.rank.likes), of: Number(payload.rank.of) } : null,
+    previousTotals: payload.previous_totals ? { messages: Number(payload.previous_totals.messages), likes: Number(payload.previous_totals.likes) } : null,
+    byMonth: (payload.by_month ?? []).map((row) => ({ month: String(row.month), messages: Number(row.messages) })),
+    byWeekday: numbers(payload.by_weekday, 7),
+    byHour: numbers(payload.by_hour, 24),
+    busiestDay: payload.busiest_day ? { date: String(payload.busiest_day.date), messages: Number(payload.busiest_day.messages) } : null,
+    longestStreak: payload.longest_streak ? { days: Number(payload.longest_streak.days), start: String(payload.longest_streak.start), end: String(payload.longest_streak.end) } : null,
+    topMessages: (payload.top_messages ?? []).map((row) => ({ member: member(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
+    topReactions,
+    biggestFan: counted(payload.biggest_fan),
+    favoriteMember: counted(payload.favorite_member),
+    replyPartner: counted(payload.reply_partner),
+  };
+}
+
+/**
+ * One member's Recap. memberId is the GroupMe member; the database lets members load only
+ * their own, and owners and admins load anyone. Returns null when that member isn't in the group.
+ */
+export const getMemberRecap = cache(async (viewer: Viewer, memberId: string, period?: string, customFrom?: string, customTo?: string): Promise<MemberRecap | null> => {
+  const request = parsePeriod(period, customFrom, customTo);
+  const kind: GroupRecap["periodKind"] = request.kind === "all" ? "all" : request.kind === "custom" ? "custom" : "year";
+
+  if (isDemoMode) {
+    const window = resolvePeriod(period, demoData.availableYears, customFrom, customTo);
+    const recap = demoMemberRecap(memberId);
+    return recap && { ...recap, periodLabel: window.shortLabel, periodKind: kind, year: kind === "year" ? Number(window.shortLabel) : null, previousTotals: kind === "year" ? recap.previousTotals : null };
+  }
+
+  const window = requestWindow(request);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_member_recap", {
+    p_group_id: viewer.groupId,
+    p_member_id: memberId,
+    p_from: window?.from ?? null,
+    p_to: window?.to ?? null,
+    p_latest_year: window === null,
+  });
+  if (error) {
+    // P0002: the member isn't in the group (or was excluded from the snapshot).
+    if (error.code === "P0002") return null;
+    console.error("Recap RPC failed", { rpc: "get_member_recap", code: error.code, message: error.message, details: error.details, hint: error.hint });
+    throw new Error(`get_member_recap failed: ${error.message}`);
+  }
+  const payload = (data ?? {}) as MemberRecapPayload;
+  const label = window?.shortLabel ?? yearWindow(Number(payload.year ?? new Date().getFullYear())).shortLabel;
+  return mapMemberRecapPayload(payload, { label, kind }, { member_id: memberId, display_name: "Unknown member" });
 });

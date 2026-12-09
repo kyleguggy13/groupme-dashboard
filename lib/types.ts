@@ -127,3 +127,40 @@ export interface GroupRecap {
   /** Group name changes in the window, oldest first. */
   eras: Array<{ date: string; name: string; actor: string | null }>;
 }
+
+/** One member's own Recap. Counts cover only their messages unless named otherwise. */
+export interface MemberRecap {
+  periodLabel: string;
+  periodKind: GroupRecap["periodKind"];
+  year: number | null;
+  metricsVersion: number;
+  member: RecapMember;
+  /**
+   * likes counts everyone in favorited_by on their messages; plainLikes and reactions split
+   * that the same way as the group Recap. likesGiven counts their own taps on other people's
+   * messages, in favorited_by. night is before 5 AM, early is 5 to 8 AM.
+   */
+  totals: {
+    messages: number; likes: number; plainLikes: number; reactions: number; activeDays: number;
+    words: number; photos: number; videos: number; night: number; early: number;
+    likesGiven: number; mentions: number; replies: number;
+  };
+  groupTotals: { messages: number; members: number; words: number };
+  /** Their place among members who posted in the period (1 is first; ties share a place). */
+  rank: { messages: number; likes: number; of: number } | null;
+  previousTotals: { messages: number; likes: number } | null;
+  byMonth: Array<{ month: string; messages: number }>;
+  byWeekday: number[];
+  byHour: number[];
+  busiestDay: { date: string; messages: number } | null;
+  longestStreak: { days: number; start: string; end: string } | null;
+  topMessages: Array<{ member: RecapMember; date: string; likes: number; words: number; attachmentTypes: string[] }>;
+  /** Emoji reactions on their messages, most used first. */
+  topReactions: Array<{ label: string; count: number }>;
+  /** The member who liked their messages most. */
+  biggestFan: { member: RecapMember; count: number } | null;
+  /** The member whose messages they liked most. */
+  favoriteMember: { member: RecapMember; count: number } | null;
+  /** The member they replied to most. */
+  replyPartner: { member: RecapMember; count: number } | null;
+}

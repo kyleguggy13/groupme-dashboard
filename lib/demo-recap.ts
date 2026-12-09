@@ -1,5 +1,5 @@
 import { demoData } from "@/lib/demo-data";
-import type { GroupRecap, RecapMember } from "@/lib/types";
+import type { GroupRecap, MemberRecap, RecapMember } from "@/lib/types";
 
 const byId = new Map<string, RecapMember>(demoData.members.map((member) => [member.id, { id: member.id, name: member.name, initials: member.initials, color: member.color }]));
 const m = (id: string): RecapMember => byId.get(id)!;
@@ -44,3 +44,49 @@ export const demoRecap: GroupRecap = {
     { date: "2026-10-31", name: "The Day Ones", actor: "Alex" },
   ],
 };
+
+/** A believable personal Recap for one demo member, scaled from their share of the group. */
+export function demoMemberRecap(memberId: string): MemberRecap | null {
+  const index = demoData.members.findIndex((row) => row.id === memberId);
+  if (index < 0) return null;
+  const stats = demoData.members[index];
+  const self = m(memberId);
+  const others = demoData.members.filter((row) => row.id !== memberId).map((row) => m(row.id));
+  const share = stats.messages / demoRecap.totals.messages;
+  const scale = (value: number) => Math.round(value * share);
+  const plainLikes = Math.round(stats.favorites * 0.69);
+  // Scale the demo emoji counts so they add up to the emoji share of their likes.
+  const emojiShare = (stats.favorites - plainLikes) / Math.max(1, Object.values(stats.reactions).reduce((sum, count) => sum + count, 0));
+  const reactions = Object.entries(stats.reactions).sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count: Math.round(count * emojiShare) }));
+  return {
+    periodLabel: "2026",
+    periodKind: "year",
+    year: 2026,
+    metricsVersion: 2,
+    member: self,
+    totals: {
+      messages: stats.messages, likes: stats.favorites, plainLikes, reactions: reactions.reduce((sum, row) => sum + row.count, 0),
+      activeDays: Math.min(312, 140 + scale(1200)), words: scale(demoRecap.totals.words), photos: scale(demoRecap.totals.photos),
+      videos: scale(demoRecap.totals.videos), night: Math.round(stats.messages * (memberId === "sam" ? 0.201 : 0.06)),
+      early: Math.round(stats.messages * (memberId === "riley" ? 0.125 : 0.03)), likesGiven: Math.round(stats.favorites * 0.94),
+      mentions: scale(1700), replies: scale(4300),
+    },
+    groupTotals: { messages: demoRecap.totals.messages, members: demoRecap.totals.members, words: demoRecap.totals.words },
+    rank: { messages: stats.rank, likes: [...demoData.members].sort((a, b) => b.favorites - a.favorites).findIndex((row) => row.id === memberId) + 1, of: demoData.members.length },
+    previousTotals: { messages: Math.round(stats.messages * 0.86), likes: Math.round(stats.favorites * 0.83) },
+    byMonth: demoRecap.byMonth.map((row) => ({ month: row.month, messages: scale(row.messages) })),
+    byWeekday: demoRecap.byWeekday.map(scale),
+    byHour: demoRecap.byHour.map((value, hour) => scale(hour >= 22 || hour < 2 ? value * 1.4 : value)),
+    busiestDay: { date: "2026-07-04", messages: scale(1184) },
+    longestStreak: { days: 20 + index, start: "2026-06-02", end: `2026-06-${String(21 + index).padStart(2, "0")}` },
+    topMessages: [
+      { member: self, date: "2026-03-14", likes: 7, words: 4, attachmentTypes: ["image"] },
+      { member: self, date: "2026-08-02", likes: 6, words: 12, attachmentTypes: [] },
+      { member: self, date: "2026-11-20", likes: 5, words: 2, attachmentTypes: [] },
+    ],
+    topReactions: reactions,
+    biggestFan: { member: others[0], count: Math.round(stats.favorites * 0.21) },
+    favoriteMember: { member: others[1] ?? others[0], count: Math.round(stats.favorites * 0.19) },
+    replyPartner: { member: others[0], count: scale(900) },
+  };
+}

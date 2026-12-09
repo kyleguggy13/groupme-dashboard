@@ -56,10 +56,13 @@ function Bars({ values, highlight, labels, className }: { values: number[]; high
   );
 }
 
-function ShareButton({ title }: { title: string }) {
+function ShareButton({ title, label }: { title: string; label: string }) {
   const [copied, setCopied] = useState(false);
   async function share() {
-    const url = window.location.href;
+    // The shared link opens each reader's own Recap, so drop the member choice.
+    const link = new URL(window.location.href);
+    link.searchParams.delete("member");
+    const url = link.toString();
     try {
       if (navigator.share) {
         await navigator.share({ title, url });
@@ -74,7 +77,7 @@ function ShareButton({ title }: { title: string }) {
   }
   return (
     <button type="button" className="recap-button" onClick={share}>
-      {copied ? <><Check size={17} aria-hidden="true" />Link copied</> : <><Share2 size={17} aria-hidden="true" />Share with the group</>}
+      {copied ? <><Check size={17} aria-hidden="true" />Link copied</> : <><Share2 size={17} aria-hidden="true" />{label}</>}
     </button>
   );
 }
@@ -100,8 +103,8 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
         <div className="recap-center">
           <Kicker>{slide.groupName}</Kicker>
           <p className={`${slide.periodLabel.length > 6 ? "recap-big" : "recap-mega"} recap-rise`} style={rise(1)}>{slide.periodLabel}</p>
-          <h2 className="recap-title recap-rise" style={rise(2)}>Recap</h2>
-          <p className="recap-line recap-rise" style={rise(4)}>Every message, like and late-night rant, by the numbers.</p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>{slide.personal ? "Your Recap" : "Recap"}</h2>
+          <p className="recap-line recap-rise" style={rise(4)}>{slide.personal ? "Your messages, likes and late nights, by the numbers." : "Every message, like and late-night rant, by the numbers."}</p>
           <p className="recap-hint recap-rise" style={rise(6)}>Tap to begin <ArrowRight size={15} aria-hidden="true" /></p>
         </div>
       );
@@ -124,9 +127,9 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
     case "months":
       return (
         <div className="recap-stack">
-          <Kicker>The busiest month was</Kicker>
+          <Kicker>{slide.personal ? "Your busiest month was" : "The busiest month was"}</Kicker>
           <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peak.label}</h2>
-          <p className="recap-line recap-rise" style={rise(2)}>{fullNumber(slide.peak.messages)} messages, more than any other month.</p>
+          <p className="recap-line recap-rise" style={rise(2)}>{fullNumber(slide.peak.messages)} {slide.personal ? "messages from you" : "messages"}, more than any other month.</p>
           <Bars className="recap-chart-months" values={slide.months.map((row) => row.messages)} highlight={argmax(slide.months.map((row) => row.messages))} labels={slide.months.length <= 12 ? slide.months.map((row) => row.label.slice(0, 1)) : undefined} />
         </div>
       );
@@ -134,29 +137,30 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
     case "busiest-day":
       return (
         <div className="recap-stack">
-          <Kicker>One day stood out</Kicker>
+          <Kicker>{slide.personal ? "Your biggest day" : "One day stood out"}</Kicker>
           <h2 className="recap-big recap-rise" style={rise(1)}>{slide.label}</h2>
           <p className="recap-mega recap-rise" style={rise(2)}><CountUp value={slide.messages} active={active} /></p>
-          <p className="recap-line recap-rise" style={rise(3)}>messages in a single day.</p>
-          {slide.timesAverage && <p className="recap-chip recap-rise" style={rise(5)}>{slide.timesAverage}× a normal day</p>}
+          <p className="recap-line recap-rise" style={rise(3)}>{slide.personal ? "messages from you in a single day." : "messages in a single day."}</p>
+          {slide.timesAverage && <p className="recap-chip recap-rise" style={rise(5)}>{slide.timesAverage}× {slide.personal ? "your" : "a"} normal day</p>}
         </div>
       );
 
     case "rhythm":
       return (
         <div className="recap-stack">
-          <Kicker>The chat comes alive around</Kicker>
+          <Kicker>{slide.personal ? "You come alive around" : "The chat comes alive around"}</Kicker>
           <h2 className="recap-big recap-rise" style={rise(1)}>{slide.peakHour}</h2>
           <Bars className="recap-chart-hours" values={slide.hours} highlight={argmax(slide.hours)} labels={HOUR_LABELS} />
-          <p className="recap-line recap-rise" style={rise(4)}><strong>{slide.topWeekday}s</strong> were the loudest day of the week.</p>
+          <p className="recap-line recap-rise" style={rise(4)}><strong>{slide.topWeekday}s</strong> were {slide.personal ? "your" : "the"} loudest day of the week.</p>
           <Bars className="recap-chart-weekdays" values={slide.weekdays.map((row) => row.messages)} highlight={argmax(slide.weekdays.map((row) => row.messages))} labels={slide.weekdays.map((row) => row.label)} />
+          {slide.chip && <p className="recap-chip recap-rise" style={rise(6)}>{slide.chip}</p>}
         </div>
       );
 
     case "streak":
       return (
         <div className="recap-center">
-          <Kicker>The chat never went quiet for</Kicker>
+          <Kicker>{slide.personal ? "You showed up every day for" : "The chat never went quiet for"}</Kicker>
           <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.days} active={active} /></p>
           <h2 className="recap-title recap-rise" style={rise(2)}>days in a row</h2>
           <p className="recap-chip recap-rise" style={rise(4)}>{slide.range}</p>
@@ -197,7 +201,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
     case "top-message":
       return (
         <div className="recap-stack">
-          <Kicker>The most-liked message</Kicker>
+          <Kicker>{slide.personal ? "Your most-liked message" : "The most-liked message"}</Kicker>
           <div className="recap-bubble recap-rise" style={rise(2)}>
             <div className="recap-bubble-head">
               <Avatar name={slide.member.name} initials={slide.member.initials} color={slide.member.color} size="sm" />
@@ -223,7 +227,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
         <div className="recap-stack">
           {hasLikes && (
             <div className="recap-likes">
-              <Kicker>Likes</Kicker>
+              <Kicker>{slide.personal ? "Likes on your messages" : "Likes"}</Kicker>
               <p className="recap-likes-count recap-rise" style={rise(1)}>
                 <Heart className="recap-likes-heart" fill="currentColor" aria-hidden="true" />
                 <CountUp value={slide.likes} active={active} />
@@ -232,7 +236,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           )}
           {slide.reactions.length > 0 && (
             <>
-              <Kicker step={offset}>Your go-to reaction</Kicker>
+              <Kicker step={offset}>{slide.personal ? "People react to you with" : "Your go-to reaction"}</Kicker>
               <p className={`recap-emoji${hasLikes ? " is-compact" : ""} recap-rise`} style={rise(offset + 1)}>{slide.reactions[0].label}</p>
               <ul className="recap-meters">
                 {slide.reactions.map((row, index) => (
@@ -243,7 +247,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
                   </li>
                 ))}
               </ul>
-              <p className="recap-small recap-rise" style={rise(offset + 9)}>{fullNumber(slide.total)} emoji {slide.total === 1 ? "reaction" : "reactions"} in all.</p>
+              <p className="recap-small recap-rise" style={rise(offset + 9)}>{fullNumber(slide.total)} emoji {slide.total === 1 ? "reaction" : "reactions"} {slide.personal ? "on your messages" : "in all"}.</p>
             </>
           )}
         </div>
@@ -253,7 +257,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
     case "media":
       return (
         <div className="recap-stack">
-          <Kicker>Worth a thousand words</Kicker>
+          <Kicker>{slide.personal ? "You shared" : "Worth a thousand words"}</Kicker>
           <div className="recap-duo-numbers">
             <p className="recap-rise" style={rise(1)}><strong><CountUp value={slide.photos} active={active} /></strong><span>photos</span></p>
             <p className="recap-rise" style={rise(2)}><strong><CountUp value={slide.videos} active={active} /></strong><span>videos</span></p>
@@ -269,6 +273,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.words} active={active} /></p>
           <h2 className="recap-title recap-rise" style={rise(2)}>words</h2>
           <p className="recap-line recap-rise" style={rise(3)}>{slide.comparison}</p>
+          {slide.perMessage && <p className="recap-chip recap-rise" style={rise(5)}>{slide.perMessage}</p>}
           {slide.wordsmith && <Award icon="✍️" label="Wordsmith" member={slide.wordsmith.member} detail={slide.wordsmith.detail} step={5} />}
         </div>
       );
@@ -341,23 +346,89 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           <div className="recap-summary recap-rise" style={rise(1)}>
             <div className="recap-summary-head">
               <span>{slide.groupName}</span>
-              <strong>{slide.periodLabel} Recap</strong>
+              <strong>{slide.personal && slide.featured ? `${slide.featured.member.name}'s ${slide.periodLabel}` : `${slide.periodLabel} Recap`}</strong>
             </div>
             <dl>
               {slide.stats.map((stat) => (
                 <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
               ))}
             </dl>
-            {slide.topPoster && (
+            {slide.featured && (
               <div className="recap-summary-mvp">
-                <Avatar name={slide.topPoster.name} initials={slide.topPoster.initials} color={slide.topPoster.color} size="sm" />
-                <span>MVP <strong>{slide.topPoster.name}</strong></span>
+                <Avatar name={slide.featured.member.name} initials={slide.featured.member.initials} color={slide.featured.member.color} size="sm" />
+                <span>{slide.featured.label} <strong>{slide.featured.member.name}</strong></span>
               </div>
             )}
           </div>
           <div className="recap-rise recap-actions" style={rise(3)}>
-            <ShareButton title={`${slide.groupName}: ${slide.periodLabel} Recap`} />
+            {/* A personal Recap link opens each person's own Recap, so sharing it invites them to see theirs. */}
+            <ShareButton title={slide.personal ? `See your ${slide.periodLabel} Recap in ${slide.groupName}` : `${slide.groupName}: ${slide.periodLabel} Recap`} label={slide.personal ? "Invite the group to see theirs" : "Share with the group"} />
           </div>
+        </div>
+      );
+
+    case "you-messages":
+      return (
+        <div className="recap-stack">
+          <Kicker>You sent</Kicker>
+          <p className="recap-mega recap-rise" style={rise(1)}><CountUp value={slide.messages} active={active} /></p>
+          <h2 className="recap-title recap-rise" style={rise(2)}>messages</h2>
+          <p className="recap-line recap-rise" style={rise(3)}>
+            That&apos;s {slide.share >= 0.01 ? `${Math.round(slide.share * 100)}%` : "under 1%"} of the chat, across {fullNumber(slide.activeDays)} active {slide.activeDays === 1 ? "day" : "days"}.
+          </p>
+          {slide.rank && (
+            <p className="recap-chip recap-rise" style={rise(5)}>
+              {slide.rank.position === 1 ? `#1 of ${slide.rank.of}. Nobody posted more.` : `#${slide.rank.position} of ${slide.rank.of} in the chat`}
+            </p>
+          )}
+          {slide.growth !== null && slide.previousLabel && (
+            <p className="recap-small recap-rise" style={rise(6)}>
+              {slide.growth >= 0 ? "▲" : "▼"} {Math.abs(Math.round(slide.growth * 100))}% {slide.growth >= 0 ? "more" : "fewer"} than you sent in {slide.previousLabel}
+            </p>
+          )}
+        </div>
+      );
+
+    case "you-fans":
+      return (
+        <div className="recap-stack">
+          <Kicker>Your people</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.biggestFan ? "Your biggest fan" : "Your favorite"}</h2>
+          <div className="recap-awards">
+            {slide.biggestFan && <Award icon="💘" label="Likes you most" member={slide.biggestFan.member} detail={`Liked ${fullNumber(slide.biggestFan.count)} of your messages`} step={3} />}
+            {slide.favorite && <Award icon="⭐" label="You like most" member={slide.favorite.member} detail={`You liked ${fullNumber(slide.favorite.count)} of their messages`} step={5} />}
+          </div>
+          {slide.biggestFan && slide.favorite && slide.biggestFan.member.id === slide.favorite.member.id ? (
+            <p className="recap-chip recap-rise" style={rise(7)}>It&apos;s mutual.</p>
+          ) : (
+            <p className="recap-small recap-rise" style={rise(7)}>You gave {fullNumber(slide.given)} likes and got {fullNumber(slide.received)}.</p>
+          )}
+        </div>
+      );
+
+    case "you-conversation":
+      return (
+        <div className="recap-stack">
+          <Kicker>Everyone wanted a word with you</Kicker>
+          <div className="recap-duo-numbers">
+            <p className="recap-rise" style={rise(1)}><strong><CountUp value={slide.mentions} active={active} /></strong><span>@mentions</span></p>
+            <p className="recap-rise" style={rise(2)}><strong><CountUp value={slide.replies} active={active} /></strong><span>replies to you</span></p>
+          </div>
+          {slide.replyPartner && <Award icon="💬" label="Your go-to conversation" member={slide.replyPartner.member} detail={slide.replyPartner.detail} step={4} />}
+        </div>
+      );
+
+    case "you-awards":
+      return (
+        <div className="recap-stack">
+          <Kicker>And the award goes to</Kicker>
+          <h2 className="recap-big recap-rise" style={rise(1)}>{slide.awards.length === 1 ? "You won an award" : `You won ${slide.awards.length} awards`}</h2>
+          <div className="recap-awards">
+            {slide.awards.slice(0, 4).map((award, index) => (
+              <Award key={award.label} icon={award.icon} label={award.label} member={slide.member} detail={award.detail} step={3 + index * 1.5} />
+            ))}
+          </div>
+          {slide.awards.length > 4 && <p className="recap-small recap-rise" style={rise(10)}>Plus {slide.awards.slice(4).map((award) => award.label.toLowerCase()).join(", ")}.</p>}
         </div>
       );
   }
