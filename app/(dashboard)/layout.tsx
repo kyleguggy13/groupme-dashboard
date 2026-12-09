@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import { VisitLogger } from "@/components/visit-logger";
 import { getViewer } from "@/lib/auth";
 import { getAvailableYears } from "@/lib/dashboard-data";
 
@@ -10,5 +11,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // on tab or period navigation.
   const viewer = await getViewer();
   const years = await getAvailableYears(viewer);
-  return <AppShell viewer={viewer} years={years}>{children}</AppShell>;
+  return (
+    <>
+      <AppShell viewer={viewer} years={years}>{children}</AppShell>
+      <VisitLogger />
+    </>
+  );
 }
