@@ -95,12 +95,7 @@ export default async function MyRecapPage({ searchParams }: { searchParams: Prom
         periodLabel={recap.periodLabel}
         title={title}
         adminHref={withPeriodSelection("/admin", selection) + "#refresh-data"}
-        header={(
-          <>
-            {switcher}
-            {previewing && <p className="recap-preview-note">You&apos;re viewing {recap.member.name}&apos;s Recap. It speaks to them as &ldquo;you&rdquo;.</p>}
-          </>
-        )}
+        header={switcher}
       />
     </div>
   );

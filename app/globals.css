@@ -551,7 +551,6 @@ a.bar-list-row:hover { background: var(--cream); }
 .recap-switch .segmented { flex: 0 0 auto; }
 .recap-switch .segment-button { display: inline-flex; align-items: center; min-width: 72px; justify-content: center; font-size: .85rem; text-decoration: none; }
 .recap-page:has(.recap-switch) .recap-stage { height: max(440px, calc(100dvh - 84px - 104px - 68px - env(safe-area-inset-bottom))); }
-.recap-preview-note { width: min(100%, 480px); margin: 0 auto; color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
 @media (min-width: 920px) {
   .recap-page:has(.recap-switch) .recap-stage { height: min(840px, max(600px, calc(100dvh - 112px - 68px))); }
 }
