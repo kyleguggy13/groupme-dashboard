@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { ActivityChart } from "@/components/activity-chart";
+import { ActivityGrid } from "@/components/activity-grid";
 import { BarList } from "@/components/bar-list";
 import { HistoryList } from "@/components/history-list";
 import { MemberFilter } from "@/components/member-filter";
 import { NameRanking } from "@/components/name-ranking";
 import { PageHeader, SectionHeading } from "@/components/page-header";
-import { getDashboardData, getNameRanking } from "@/lib/dashboard-data";
+import { getActivityGrid, getDashboardData, getNameRanking } from "@/lib/dashboard-data";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
 
@@ -17,8 +18,11 @@ export default async function Timeline({ searchParams }: { searchParams: Promise
   const viewer = await getViewer();
   const { period, from, to, member } = await searchParams;
   const data = await getDashboardData(viewer, period, from, to, member, "timeline");
-  const nameRanking = await getNameRanking(viewer, data.availableYears, period, from, to);
   const filteredName = member ? data.members.find((item) => item.id === member)?.name : undefined;
+  const [nameRanking, activityGrid] = await Promise.all([
+    getNameRanking(viewer, data.availableYears, period, from, to),
+    getActivityGrid(viewer, data.availableYears, period, from, to, member),
+  ]);
 
   return (
     <div className="page-wrap">
@@ -31,6 +35,7 @@ export default async function Timeline({ searchParams }: { searchParams: Promise
           action={<Suspense><MemberFilter members={data.members} /></Suspense>}
         />
         <ActivityChart data={data.trend} title={filteredName ? `${filteredName}'s activity` : "Activity rhythm"} />
+        <ActivityGrid grid={activityGrid} subject={filteredName ? `${filteredName} posted` : "with messages"} title={filteredName ? `${filteredName}'s days` : "Daily activity"} />
       </section>
 
       <section className="section dashboard-grid">

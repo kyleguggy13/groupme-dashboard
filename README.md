@@ -31,6 +31,10 @@ Anyone can sign in with Google. A Google account that isn't in the group sees **
 
 The **Awards** button on Rankings (`/rankings/awards`) lists all 13 awards Recap hands out, what earns each one, and who holds it in the chosen period. The list lives in `lib/awards.ts`, which the personal Recap's awards slide uses too.
 
+### Daily activity
+
+Timeline (under the activity chart) and each member's profile show a grid of small squares, one per day, in week columns like a GitHub contribution graph. Each square is shaded by that day's messages: the days with messages are split into quartiles, so a busy group and a quiet member both use every shade. It follows the period picker (one grid per year, newest first; all time shows the three newest years with the rest behind a toggle) and Timeline's member filter. The counts come from `get_daily_activity` (migration `202612090006_daily_activity.sql`); the layout is in `lib/activity-grid.ts`.
+
 The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
 
 ## Commands

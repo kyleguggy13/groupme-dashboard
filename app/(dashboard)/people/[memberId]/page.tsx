@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Heart, MessageCircle, Sparkles, Trophy } from "lucide-react";
 import { ActivityChart } from "@/components/activity-chart";
+import { ActivityGrid } from "@/components/activity-grid";
 import { Avatar } from "@/components/avatar";
 import { BarList } from "@/components/bar-list";
 import { SectionHeading } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { getDashboardData, REACTION_COLORS } from "@/lib/dashboard-data";
+import { getActivityGrid, getDashboardData, REACTION_COLORS } from "@/lib/dashboard-data";
 import { compactNumber, formatRate, topPercent } from "@/lib/format";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
@@ -19,6 +20,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const member = data.members.find((item) => item.id === memberId);
   if (!member) notFound();
   const isSelf = member.id === viewer.sourceMemberId;
+  const activityGrid = await getActivityGrid(viewer, data.availableYears, period, from, to, member.id);
   const reactions = Object.entries(member.reactions)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
@@ -54,6 +56,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
           <ActivityChart data={data.trend} showFavorites={false} />
           <BarList title="Reactions received" items={reactions} emptyText="No reactions in this period." />
         </div>
+        <ActivityGrid grid={activityGrid} subject={isSelf ? "you posted" : `${member.name} posted`} />
       </section>
     </div>
   );
