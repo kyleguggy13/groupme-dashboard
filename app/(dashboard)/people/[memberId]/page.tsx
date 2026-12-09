@@ -18,6 +18,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const data = await getDashboardData(viewer, period, from, to, memberId, "member");
   const member = data.members.find((item) => item.id === memberId);
   if (!member) notFound();
+  const isSelf = member.id === viewer.sourceMemberId;
   const reactions = Object.entries(member.reactions)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
@@ -25,7 +26,16 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="page-wrap">
-      <Link className="back-link" href={withPeriodSelection("/rankings", { period, from, to })}><ChevronLeft size={17} aria-hidden="true" />Rankings</Link>
+      <div className="profile-nav">
+        <Link className="back-link" href={withPeriodSelection("/rankings", { period, from, to })}><ChevronLeft size={17} aria-hidden="true" />Rankings</Link>
+        <Link
+          className="button button-primary profile-recap-button"
+          href={withPeriodSelection(isSelf ? "/recap/me" : `/recap/me?member=${encodeURIComponent(member.id)}`, { period, from, to })}
+          aria-label={isSelf ? "Play your Recap" : `Play ${member.name}'s Recap`}
+        >
+          <Sparkles size={15} aria-hidden="true" />{isSelf ? "Your Recap" : "Recap"}
+        </Link>
+      </div>
       <article className="profile-hero card">
         <Avatar name={member.name} initials={member.initials} color={member.color} size="xl" />
         <h1>{member.name}</h1>

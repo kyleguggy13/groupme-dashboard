@@ -198,6 +198,9 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .avatar-yellow, .avatar-orange { background: var(--yellow-soft); color: var(--yellow-ink); }
 
 .back-link { min-height: 44px; display: inline-flex; align-items: center; gap: 3px; margin: -8px 0 8px -4px; color: var(--violet); font-size: .85rem; font-weight: 800; }
+.profile-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0 8px; }
+.profile-nav .back-link { margin: 0 0 0 -4px; }
+.profile-recap-button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; }
 .profile-hero { display: flex; flex-direction: column; align-items: center; padding: 28px 20px; text-align: center; }
 .profile-hero h1 { margin: 14px 0 2px; font-family: var(--font-display), system-ui, sans-serif; font-size: 2.2rem; letter-spacing: -.05em; }
 .profile-hero p { margin: 3px 0 18px; color: var(--ink-soft); font-size: .8rem; }
