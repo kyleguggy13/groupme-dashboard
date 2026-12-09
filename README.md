@@ -29,7 +29,7 @@ Anyone can sign in with Google. A Google account that isn't in the group sees **
 
 ### Awards
 
-**Recap → Awards** (`/recap/awards`) lists all 13 awards Recap hands out, what earns each one, and who holds it in the chosen period. The list lives in `lib/awards.ts`, which the personal Recap's awards slide uses too.
+The **Awards** button on Rankings (`/rankings/awards`) lists all 13 awards Recap hands out, what earns each one, and who holds it in the chosen period. The list lives in `lib/awards.ts`, which the personal Recap's awards slide uses too.
 
 The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
 

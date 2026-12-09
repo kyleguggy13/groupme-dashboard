@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
-import { RecapSwitch } from "@/components/recap/recap-switch";
 import { awardHolders } from "@/lib/awards";
 import { getViewer } from "@/lib/auth";
 import { withPeriodSelection } from "@/lib/period-link";
@@ -20,7 +20,7 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="page-wrap">
-      <RecapSwitch active="awards" selection={selection} />
+      <Link className="back-link" href={withPeriodSelection("/rankings", selection)}><ChevronLeft size={17} aria-hidden="true" />Rankings</Link>
       <PageHeader
         eyebrow={recap.periodLabel}
         title="Awards"

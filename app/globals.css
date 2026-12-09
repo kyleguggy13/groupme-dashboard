@@ -567,7 +567,6 @@ a.bar-list-row:hover { background: var(--cream); }
 .recap-switch { width: min(100%, 480px); margin-inline: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .recap-switch .segmented { flex: 0 0 auto; }
 .recap-switch .segment-button { display: inline-flex; align-items: center; min-width: 72px; justify-content: center; font-size: .85rem; text-decoration: none; }
-.page-wrap > .recap-switch { margin-bottom: 18px; }
 .award-list { display: grid; gap: 10px; margin: 8px 0 0; }
 @media (min-width: 760px) { .award-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .award-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: start; padding: 16px; }
