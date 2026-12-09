@@ -45,7 +45,7 @@ export default async function Timeline({ searchParams }: { searchParams: Promise
       </section>
 
       <section className="section">
-        <SectionHeading eyebrow="Group history" title="The name-change archives" />
+        <SectionHeading eyebrow="Group history" title="The name and description archives" />
         <HistoryList events={data.history} />
       </section>
     </div>

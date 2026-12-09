@@ -109,7 +109,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
       <section className="section">
         <SectionHeading
-          eyebrow="Name rewind"
+          eyebrow="Group rewind"
           title="The group had eras"
           action={<Link className="text-link" href={withPeriodSelection("/timeline", periodSelection)}>Timeline <ArrowRight size={15} aria-hidden="true" /></Link>}
         />
