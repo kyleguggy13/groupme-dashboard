@@ -17,7 +17,15 @@ describe("sanitizeRecord", () => {
       mentioned_user_ids: [],
       reply_to_message_id: null,
     });
-    expect(JSON.stringify(result)).not.toMatch(/secret|https|avatar|favorited_by|charmap|"text"/);
+    expect(JSON.stringify(result.message)).not.toMatch(/secret|https|avatar|favorited_by|charmap|"text"/);
+    expect(result.member).toEqual({ id: "123", name: "Zoë", avatar_url: null });
+  });
+
+  it("keeps only a checked GroupMe profile photo on the member", () => {
+    const base = { id: "m1", user_id: "1", name: "Kai", created_at: "2026-01-02T03:04:05Z" };
+    expect(sanitizeRecord({ ...base, avatar_url: "http://i.groupme.com/640x640.jpeg.abc" }).member?.avatar_url).toBe("https://i.groupme.com/640x640.jpeg.abc");
+    expect(sanitizeRecord({ ...base, avatar_url: "https://evil.example/640x640.jpeg" }).member?.avatar_url).toBeNull();
+    expect(JSON.stringify(sanitizeRecord({ ...base, avatar_url: "https://i.groupme.com/1x1.png.abc" }).message)).not.toMatch(/https|avatar/);
   });
 
   it("keeps mentions, replies and allowlisted attachment kinds", () => {

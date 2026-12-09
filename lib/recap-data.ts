@@ -2,6 +2,7 @@ import { cache } from "react";
 import { demoMemberRecap, demoRecap } from "@/lib/demo-recap";
 import { demoData } from "@/lib/demo-data";
 import { initialsFor, isPlainLike, reactionLabel } from "@/lib/format";
+import { getMemberPhotos } from "@/lib/member-photos";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -44,9 +45,14 @@ type RecapPayload = {
   eras: Array<{ date: string; name: string; actor: string | null }> | null;
 };
 
-function member(ref: MemberRefDto): RecapMember {
+/** GroupMe profile photos by member id. */
+type Photos = ReadonlyMap<string, string>;
+const NO_PHOTOS: Photos = new Map();
+
+function member(ref: MemberRefDto, photos: Photos): RecapMember {
+  const id = String(ref.member_id);
   const name = String(ref.display_name ?? "Unknown member");
-  return { id: String(ref.member_id), name, initials: initialsFor(name), color: memberTone(String(ref.member_id)) };
+  return { id, name, initials: initialsFor(name), color: memberTone(id), avatarUrl: photos.get(id) ?? null };
 }
 
 function numbers(values: number[] | null, length: number): number[] {
@@ -78,8 +84,9 @@ function splitReactions(rows: Array<{ key: string; count: number }> | null | und
 }
 
 /** Maps the get_group_recap JSON to the shape the slides use. Exported for tests. */
-export function mapRecapPayload(payload: RecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }): GroupRecap {
+export function mapRecapPayload(payload: RecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }, photos: Photos = NO_PHOTOS): GroupRecap {
   const totals = payload.totals;
+  const ref = (row: MemberRefDto) => member(row, photos);
   const { topReactions, plainLikes, emojiTotal } = splitReactions(payload.top_reactions, totals);
   return {
     periodLabel: period.label,
@@ -103,18 +110,18 @@ export function mapRecapPayload(payload: RecapPayload, period: { label: string; 
     byHour: numbers(payload.by_hour, 24),
     busiestDay: payload.busiest_day ? { date: String(payload.busiest_day.date), messages: Number(payload.busiest_day.messages) } : null,
     longestStreak: payload.longest_streak ? { days: Number(payload.longest_streak.days), start: String(payload.longest_streak.start), end: String(payload.longest_streak.end) } : null,
-    topMessages: (payload.top_messages ?? []).map((row) => ({ member: member(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
+    topMessages: (payload.top_messages ?? []).map((row) => ({ member: ref(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
     topReactions,
-    topPosters: (payload.top_posters ?? []).map((row) => ({ member: member(row), messages: Number(row.messages), likes: Number(row.likes) })),
-    mostLoved: payload.most_loved ? { member: member(payload.most_loved), messages: Number(payload.most_loved.messages), likes: Number(payload.most_loved.likes), rate: Number(payload.most_loved.rate) } : null,
-    nightOwl: payload.night_owl ? { member: member(payload.night_owl), messages: Number(payload.night_owl.messages), share: Number(payload.night_owl.share) } : null,
-    earlyBird: payload.early_bird ? { member: member(payload.early_bird), messages: Number(payload.early_bird.messages), share: Number(payload.early_bird.share) } : null,
-    biggestFan: payload.biggest_fan ? { fan: member(payload.biggest_fan.fan), idol: member(payload.biggest_fan.idol), likes: Number(payload.biggest_fan.likes) } : null,
-    bestDuo: payload.best_duo ? { a: member(payload.best_duo.a), b: member(payload.best_duo.b), likes: Number(payload.best_duo.likes) } : null,
-    photographer: payload.photographer ? { member: member(payload.photographer), count: Number(payload.photographer.count) } : null,
-    wordsmith: payload.wordsmith ? { member: member(payload.wordsmith), avgWords: Number(payload.wordsmith.avg_words) } : null,
-    mostMentioned: payload.most_mentioned ? { member: member(payload.most_mentioned), count: Number(payload.most_mentioned.count) } : null,
-    mostRepliedTo: payload.most_replied_to ? { member: member(payload.most_replied_to), count: Number(payload.most_replied_to.count) } : null,
+    topPosters: (payload.top_posters ?? []).map((row) => ({ member: ref(row), messages: Number(row.messages), likes: Number(row.likes) })),
+    mostLoved: payload.most_loved ? { member: ref(payload.most_loved), messages: Number(payload.most_loved.messages), likes: Number(payload.most_loved.likes), rate: Number(payload.most_loved.rate) } : null,
+    nightOwl: payload.night_owl ? { member: ref(payload.night_owl), messages: Number(payload.night_owl.messages), share: Number(payload.night_owl.share) } : null,
+    earlyBird: payload.early_bird ? { member: ref(payload.early_bird), messages: Number(payload.early_bird.messages), share: Number(payload.early_bird.share) } : null,
+    biggestFan: payload.biggest_fan ? { fan: ref(payload.biggest_fan.fan), idol: ref(payload.biggest_fan.idol), likes: Number(payload.biggest_fan.likes) } : null,
+    bestDuo: payload.best_duo ? { a: ref(payload.best_duo.a), b: ref(payload.best_duo.b), likes: Number(payload.best_duo.likes) } : null,
+    photographer: payload.photographer ? { member: ref(payload.photographer), count: Number(payload.photographer.count) } : null,
+    wordsmith: payload.wordsmith ? { member: ref(payload.wordsmith), avgWords: Number(payload.wordsmith.avg_words) } : null,
+    mostMentioned: payload.most_mentioned ? { member: ref(payload.most_mentioned), count: Number(payload.most_mentioned.count) } : null,
+    mostRepliedTo: payload.most_replied_to ? { member: ref(payload.most_replied_to), count: Number(payload.most_replied_to.count) } : null,
     eras: (payload.eras ?? []).map((row) => ({ date: String(row.date), name: String(row.name), actor: row.actor ? String(row.actor) : null })),
   };
 }
@@ -130,6 +137,7 @@ export const getGroupRecap = cache(async (viewer: Viewer, period?: string, custo
 
   const window = requestWindow(request);
   const supabase = await createClient();
+  const photosRequest = getMemberPhotos(viewer);
   const { data, error } = await supabase.rpc("get_group_recap", {
     p_group_id: viewer.groupId,
     p_from: window?.from ?? null,
@@ -142,7 +150,7 @@ export const getGroupRecap = cache(async (viewer: Viewer, period?: string, custo
   }
   const payload = (data ?? {}) as RecapPayload;
   const label = window?.shortLabel ?? yearWindow(Number(payload.year ?? new Date().getFullYear())).shortLabel;
-  return mapRecapPayload(payload, { label, kind });
+  return mapRecapPayload(payload, { label, kind }, await photosRequest);
 });
 
 type CountRefDto = MemberRefDto & { count: number };
@@ -169,20 +177,21 @@ type MemberRecapPayload = {
   reply_partner: CountRefDto | null;
 };
 
-function counted(ref: CountRefDto | null | undefined): { member: RecapMember; count: number } | null {
-  return ref ? { member: member(ref), count: Number(ref.count) } : null;
+function counted(ref: CountRefDto | null | undefined, photos: Photos): { member: RecapMember; count: number } | null {
+  return ref ? { member: member(ref, photos), count: Number(ref.count) } : null;
 }
 
 /** Maps the get_member_recap JSON to the shape the personal slides use. Exported for tests. */
-export function mapMemberRecapPayload(payload: MemberRecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }, fallback: MemberRefDto): MemberRecap {
+export function mapMemberRecapPayload(payload: MemberRecapPayload, period: { label: string; kind: GroupRecap["periodKind"] }, fallback: MemberRefDto, photos: Photos = NO_PHOTOS): MemberRecap {
   const totals = payload.totals;
+  const ref = (row: MemberRefDto) => member(row, photos);
   const { topReactions, plainLikes, emojiTotal } = splitReactions(payload.top_reactions, totals);
   return {
     periodLabel: period.label,
     periodKind: period.kind,
     year: payload.year === null || payload.year === undefined ? null : Number(payload.year),
     metricsVersion: Number(payload.metrics_version ?? 1),
-    member: member(payload.member ?? fallback),
+    member: ref(payload.member ?? fallback),
     totals: {
       messages: Number(totals?.messages ?? 0),
       likes: Number(totals?.likes ?? 0),
@@ -210,11 +219,11 @@ export function mapMemberRecapPayload(payload: MemberRecapPayload, period: { lab
     byHour: numbers(payload.by_hour, 24),
     busiestDay: payload.busiest_day ? { date: String(payload.busiest_day.date), messages: Number(payload.busiest_day.messages) } : null,
     longestStreak: payload.longest_streak ? { days: Number(payload.longest_streak.days), start: String(payload.longest_streak.start), end: String(payload.longest_streak.end) } : null,
-    topMessages: (payload.top_messages ?? []).map((row) => ({ member: member(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
+    topMessages: (payload.top_messages ?? []).map((row) => ({ member: ref(row), date: String(row.date), likes: Number(row.likes), words: Number(row.words), attachmentTypes: (row.attachment_types ?? []).map(String) })),
     topReactions,
-    biggestFan: counted(payload.biggest_fan),
-    favoriteMember: counted(payload.favorite_member),
-    replyPartner: counted(payload.reply_partner),
+    biggestFan: counted(payload.biggest_fan, photos),
+    favoriteMember: counted(payload.favorite_member, photos),
+    replyPartner: counted(payload.reply_partner, photos),
   };
 }
 
@@ -234,6 +243,7 @@ export const getMemberRecap = cache(async (viewer: Viewer, memberId: string, per
 
   const window = requestWindow(request);
   const supabase = await createClient();
+  const photosRequest = getMemberPhotos(viewer);
   const { data, error } = await supabase.rpc("get_member_recap", {
     p_group_id: viewer.groupId,
     p_member_id: memberId,
@@ -249,5 +259,5 @@ export const getMemberRecap = cache(async (viewer: Viewer, memberId: string, per
   }
   const payload = (data ?? {}) as MemberRecapPayload;
   const label = window?.shortLabel ?? yearWindow(Number(payload.year ?? new Date().getFullYear())).shortLabel;
-  return mapMemberRecapPayload(payload, { label, kind }, { member_id: memberId, display_name: "Unknown member" });
+  return mapMemberRecapPayload(payload, { label, kind }, { member_id: memberId, display_name: "Unknown member" }, await photosRequest);
 });

@@ -9,11 +9,14 @@ interface AvatarProps {
   size?: "sm" | "md" | "lg" | "xl";
 }
 
+/** Rendered width per size (see .avatar-* in globals.css; lg grows to 76px on the podium). */
+const IMAGE_SIZES: Record<NonNullable<AvatarProps["size"]>, string> = { sm: "36px", md: "46px", lg: "76px", xl: "92px" };
+
 export function Avatar({ name, initials, color = "violet", src, size = "md" }: AvatarProps) {
   const fallback = initials ?? initialsFor(name);
   return (
     <span className={`avatar avatar-${size} avatar-${color}`} role="img" aria-label={name}>
-      {src ? <Image src={src} alt="" fill sizes="96px" /> : <span aria-hidden="true">{fallback}</span>}
+      {src ? <Image src={src} alt="" fill sizes={IMAGE_SIZES[size]} /> : <span aria-hidden="true">{fallback}</span>}
     </span>
   );
 }

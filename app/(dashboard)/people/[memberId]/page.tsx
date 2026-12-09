@@ -39,7 +39,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
         </Link>
       </div>
       <article className="profile-hero card">
-        <Avatar name={member.name} initials={member.initials} color={member.color} size="xl" />
+        <Avatar name={member.name} initials={member.initials} color={member.color} src={member.avatarUrl} size="xl" />
         <h1>{member.name}</h1>
         <p>{data.activePeriodShortLabel} in {viewer.groupName}</p>
         <span className="profile-badge">Top {topPercent(member.rank, data.members.length)}% chatter</span>

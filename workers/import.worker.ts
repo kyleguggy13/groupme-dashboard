@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { BlobReader, ZipReader } from "@zip.js/zip.js";
+import { BlobReader, TextWriter, ZipReader, type Entry } from "@zip.js/zip.js";
+import { groupmePhoto } from "@/lib/groupme-photo";
 import { createJsonObjectStreamParser } from "@/lib/import/array-parser";
 import { sanitizeRecord } from "@/lib/import/sanitize";
 import type { DetectedMember, ImportPreview, ImportWorkerResponse, RawGroupMeMessage, SanitizedEvent, SanitizedMessage } from "@/lib/import/types";
@@ -27,9 +28,16 @@ function handleObject(value: unknown) {
     minDate = !minDate || clean.message.occurred_at < minDate ? clean.message.occurred_at : minDate;
     maxDate = !maxDate || clean.message.occurred_at > maxDate ? clean.message.occurred_at : maxDate;
     if (clean.member) {
+      // The name and photo come from the member's newest message.
       const existing = members.get(clean.member.id); const latest = memberLatestAt.get(clean.member.id);
-      members.set(clean.member.id, { source_user_id: clean.member.id, display_name: !latest || clean.message.occurred_at >= latest ? clean.member.name : existing?.display_name ?? clean.member.name, message_count: (existing?.message_count ?? 0) + 1 });
-      if (!latest || clean.message.occurred_at >= latest) memberLatestAt.set(clean.member.id, clean.message.occurred_at);
+      const isNewest = !latest || clean.message.occurred_at >= latest;
+      members.set(clean.member.id, {
+        source_user_id: clean.member.id,
+        display_name: isNewest || !existing ? clean.member.name : existing.display_name,
+        message_count: (existing?.message_count ?? 0) + 1,
+        avatar_url: isNewest || !existing ? clean.member.avatar_url : existing.avatar_url,
+      });
+      if (isNewest) memberLatestAt.set(clean.member.id, clean.message.occurred_at);
     }
   }
   if (clean.event) { if (eventIds.has(clean.event.source_event_id)) { skipped += 1; return; } eventIds.add(clean.event.source_event_id); events.push(clean.event); eventTotal += 1; }
@@ -42,6 +50,29 @@ async function parseStream(stream: ReadableStream<Uint8Array>, totalBytes: numbe
   parser.feed(decoder.decode()); parser.finish();
 }
 
+const MAX_CONVERSATION_BYTES = 5_000_000;
+
+/**
+ * Current profile photos from the export's conversation.json, by GroupMe user id.
+ * Only the checked photo URL is kept from each member. Missing or unreadable files give an empty map.
+ */
+async function readConversationPhotos(entries: Entry[]): Promise<Map<string, string | null>> {
+  const photos = new Map<string, string | null>();
+  const entry = entries.find((item) => !item.directory && /(^|\/)conversation\.json$/i.test(item.filename));
+  if (!entry || entry.directory || entry.uncompressedSize > MAX_CONVERSATION_BYTES) return photos;
+  try {
+    const data: unknown = JSON.parse(await entry.getData(new TextWriter()));
+    const list = data && typeof data === "object" ? (data as { members?: unknown }).members : null;
+    if (!Array.isArray(list)) return photos;
+    for (const raw of list) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as { user_id?: unknown; image_url?: unknown };
+      if ((typeof item.user_id === "string" && item.user_id) || typeof item.user_id === "number") photos.set(String(item.user_id), groupmePhoto(item.image_url));
+    }
+  } catch { photos.clear(); }
+  return photos;
+}
+
 async function parseZip(file: File) {
   const reader = new ZipReader(new BlobReader(file));
   try {
@@ -51,6 +82,11 @@ async function parseZip(file: File) {
     const parser = createJsonObjectStreamParser(handleObject); const decoder = new TextDecoder(); let consumed = 0;
     const writable = new WritableStream<Uint8Array>({ write(chunk) { consumed += chunk.byteLength; parser.feed(decoder.decode(chunk, { stream: true })); post({ type: "progress", progress: Math.min(98, Math.round(consumed / Math.max(entry.uncompressedSize, 1) * 100)), rows }); }, close() { parser.feed(decoder.decode()); parser.finish(); } });
     await entry.getData(writable);
+    // Current members' photos are newer than the ones on their last message.
+    for (const [id, photo] of await readConversationPhotos(entries)) {
+      const member = members.get(id);
+      if (member) member.avatar_url = photo;
+    }
   } finally { await reader.close(); }
 }
 

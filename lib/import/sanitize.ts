@@ -1,3 +1,4 @@
+import { groupmePhoto } from "@/lib/groupme-photo";
 import type { RawGroupMeMessage, SanitizedEvent, SanitizedMessage } from "@/lib/import/types";
 
 const ALLOWED_EVENTS = new Set(["group.name_change", "group.topic_change", "group.avatar_change", "group.theme_change", "group.like_icon_set", "membership.nickname_changed", "membership.announce.added", "membership.announce.rejoined", "membership.notifications.exited", "membership.notifications.removed"]);
@@ -84,7 +85,8 @@ function eventData(event: unknown): Record<string, unknown> | null {
   return event as Record<string, unknown>;
 }
 
-export function sanitizeRecord(raw: RawGroupMeMessage): { message?: SanitizedMessage; event?: SanitizedEvent; member?: { id: string; name: string }; warning?: string } {
+/** The member keeps a checked GroupMe profile photo URL; the message itself carries no URLs. */
+export function sanitizeRecord(raw: RawGroupMeMessage): { message?: SanitizedMessage; event?: SanitizedEvent; member?: { id: string; name: string; avatar_url: string | null }; warning?: string } {
   const id = raw.id === undefined || raw.id === null ? "" : String(raw.id);
   const userId = raw.user_id === undefined || raw.user_id === null ? "" : String(raw.user_id);
   const occurredAt = timestamp(raw.created_at);
@@ -99,7 +101,7 @@ export function sanitizeRecord(raw: RawGroupMeMessage): { message?: SanitizedMes
   if (userId === "system" || userId === "calendar") return {};
   const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 120) : "Unknown member";
   return {
-    member: { id: userId, name },
+    member: { id: userId, name, avatar_url: groupmePhoto(raw.avatar_url) },
     message: {
       source_message_id: id,
       source_user_id: userId,

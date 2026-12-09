@@ -10,8 +10,12 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 300 },
   },
   images: {
-    // Google profile photos from Supabase Auth user metadata.
-    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+    // Google profile photos from Supabase Auth user metadata, and GroupMe member photos
+    // from the import (checked by lib/groupme-photo.ts).
+    remotePatterns: [
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "i.groupme.com" },
+    ],
   },
   async headers() {
     return [

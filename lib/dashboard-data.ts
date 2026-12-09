@@ -3,6 +3,7 @@ import { demoData } from "@/lib/demo-data";
 import { emojiReactions, initialsFor, topEmojiReaction } from "@/lib/format";
 import { parsePeriod, requestWindow, resolvePeriod, yearWindow } from "@/lib/period";
 import { buildActivityGrid, type ActivityGrid, type DailyCount } from "@/lib/activity-grid";
+import { getMemberPhotos } from "@/lib/member-photos";
 import { localDate, rankGroupNames, type NameRankingItem } from "@/lib/name-ranking";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +56,7 @@ export const getDashboardData = cache(async (
   const request = parsePeriod(period, customFrom, customTo);
   const window = requestWindow(request);
   const supabase = await createClient();
+  const photosRequest = getMemberPhotos(viewer);
   const { data, error } = await supabase.rpc("get_dashboard", {
     p_group_id: viewer.groupId,
     p_from: window?.from ?? null,
@@ -71,6 +73,7 @@ export const getDashboardData = cache(async (
   }
 
   const payload = (data ?? {}) as DashboardPayload;
+  const photos = await photosRequest;
   const years = (payload.years ?? []).map(Number);
   const resolved = window ?? yearWindow(payload.resolved_year ?? years[0] ?? new Date().getFullYear());
   const summary = payload.summary;
@@ -88,6 +91,7 @@ export const getDashboardData = cache(async (
     name: row.display_name,
     initials: initialsFor(row.display_name),
     color: MEMBER_TONES[index % MEMBER_TONES.length],
+    avatarUrl: photos.get(row.member_id) ?? null,
     messages: Number(row.message_count),
     favorites: Number(row.favorite_count),
     favoriteRate: row.favorite_rate === null ? null : Number(row.favorite_rate),

@@ -28,7 +28,7 @@ function Award({ icon, label, member, detail, step }: { icon: string; label: str
   return (
     <div className="recap-award recap-rise" style={rise(step)}>
       <span className="recap-award-icon" aria-hidden="true">{icon}</span>
-      <Avatar name={member.name} initials={member.initials} color={member.color} size="md" />
+      <Avatar name={member.name} initials={member.initials} color={member.color} src={member.avatarUrl} size="md" />
       <span className="recap-award-text">
         <small>{label}</small>
         <strong>{member.name}</strong>
@@ -187,7 +187,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           <ol className="recap-podium">
             {slide.podium.map((row, index) => (
               <li key={row.member.id} className={`recap-rise place-${index + 1}`} style={rise(5 - index * 1.5)}>
-                <Avatar name={row.member.name} initials={row.member.initials} color={row.member.color} size={index === 0 ? "lg" : "md"} />
+                <Avatar name={row.member.name} initials={row.member.initials} color={row.member.color} src={row.member.avatarUrl} size={index === 0 ? "lg" : "md"} />
                 <strong>{row.member.name}</strong>
                 <small>{fullNumber(row.messages)} msgs</small>
                 <span className="recap-podium-block">{index + 1}</span>
@@ -204,7 +204,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           <Kicker>{slide.personal ? "Your most-liked message" : "The most-liked message"}</Kicker>
           <div className="recap-bubble recap-rise" style={rise(2)}>
             <div className="recap-bubble-head">
-              <Avatar name={slide.member.name} initials={slide.member.initials} color={slide.member.color} size="sm" />
+              <Avatar name={slide.member.name} initials={slide.member.initials} color={slide.member.color} src={slide.member.avatarUrl} size="sm" />
               <span><strong>{slide.member.name}</strong><small>{slide.date}</small></span>
             </div>
             <div className="recap-bubble-lines" aria-hidden="true"><i /><i /><i /></div>
@@ -286,9 +286,9 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
           {slide.biggestFan && (
             <div className="recap-pair recap-rise" style={rise(3)}>
               <div className="recap-pair-avatars">
-                <Avatar name={slide.biggestFan.fan.name} initials={slide.biggestFan.fan.initials} color={slide.biggestFan.fan.color} size="lg" />
+                <Avatar name={slide.biggestFan.fan.name} initials={slide.biggestFan.fan.initials} color={slide.biggestFan.fan.color} src={slide.biggestFan.fan.avatarUrl} size="lg" />
                 <Heart className="recap-pair-heart" size={26} fill="currentColor" aria-hidden="true" />
-                <Avatar name={slide.biggestFan.idol.name} initials={slide.biggestFan.idol.initials} color={slide.biggestFan.idol.color} size="lg" />
+                <Avatar name={slide.biggestFan.idol.name} initials={slide.biggestFan.idol.initials} color={slide.biggestFan.idol.color} src={slide.biggestFan.idol.avatarUrl} size="lg" />
               </div>
               <p><strong>{slide.biggestFan.fan.name}</strong> liked <strong>{fullNumber(slide.biggestFan.likes)}</strong> of {slide.biggestFan.idol.name}&apos;s messages.</p>
             </div>
@@ -355,7 +355,7 @@ function SlideContent({ slide, active, adminHref }: { slide: RecapSlide; active:
             </dl>
             {slide.featured && (
               <div className="recap-summary-mvp">
-                <Avatar name={slide.featured.member.name} initials={slide.featured.member.initials} color={slide.featured.member.color} size="sm" />
+                <Avatar name={slide.featured.member.name} initials={slide.featured.member.initials} color={slide.featured.member.color} src={slide.featured.member.avatarUrl} size="sm" />
                 <span>{slide.featured.label} <strong>{slide.featured.member.name}</strong></span>
               </div>
             )}

@@ -98,6 +98,17 @@ describe("mapRecapPayload", () => {
     expect(recap.totals).toMatchObject({ plainLikes: 2860, reactions: 627 });
     expect(recap.topReactions[0]).toEqual({ label: "🤣", count: 328 });
   });
+
+  it("puts GroupMe photos on members that have one", () => {
+    const photos = new Map([["u1", "https://i.groupme.com/1x1.png.a"]]);
+    const recap = mapRecapPayload({
+      top_posters: [{ member_id: "u1", display_name: "Kyle", messages: 9, likes: 2 }, { member_id: "u2", display_name: "Kai", messages: 3, likes: 1 }],
+      biggest_fan: { fan: { member_id: "u2", display_name: "Kai" }, idol: { member_id: "u1", display_name: "Kyle" }, likes: 4 },
+    } as Parameters<typeof mapRecapPayload>[0], { label: "2026", kind: "year" }, photos);
+    expect(recap.topPosters.map((row) => row.member.avatarUrl)).toEqual(["https://i.groupme.com/1x1.png.a", null]);
+    expect(recap.biggestFan?.idol.avatarUrl).toBe("https://i.groupme.com/1x1.png.a");
+    expect(recap.biggestFan?.fan.avatarUrl).toBeNull();
+  });
 });
 
 describe("buildMemberRecapSlides", () => {
@@ -170,7 +181,8 @@ describe("mapMemberRecapPayload", () => {
       biggest_fan: { member_id: "u1", display_name: "Kyle", count: 2 },
       favorite_member: { member_id: "u1", display_name: "Kyle", count: 1 },
       reply_partner: null,
-    } as Parameters<typeof mapMemberRecapPayload>[0], { label: "2026", kind: "year" }, { member_id: "u2", display_name: "Unknown member" });
+    } as Parameters<typeof mapMemberRecapPayload>[0], { label: "2026", kind: "year" }, { member_id: "u2", display_name: "Unknown member" }, new Map([["u2", "https://i.groupme.com/1x1.png.b"]]));
+    expect(recap.member.avatarUrl).toBe("https://i.groupme.com/1x1.png.b");
     expect(recap.member).toMatchObject({ id: "u2", name: "Maya" });
     expect(recap.totals).toMatchObject({ messages: 3, likes: 4, plainLikes: 2, reactions: 2, likesGiven: 2, mentions: 1, replies: 2 });
     expect(recap.rank).toEqual({ messages: 1, likes: 1, of: 3 });

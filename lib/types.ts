@@ -19,6 +19,8 @@ export interface MemberStat {
   name: string;
   initials: string;
   color: string;
+  /** GroupMe profile photo, or null for initials. */
+  avatarUrl?: string | null;
   messages: number;
   favorites: number;
   favoriteRate: number | null;
@@ -86,6 +88,8 @@ export interface RecapMember {
   name: string;
   initials: string;
   color: string;
+  /** GroupMe profile photo, or null for initials. */
+  avatarUrl?: string | null;
 }
 
 export interface GroupRecap {

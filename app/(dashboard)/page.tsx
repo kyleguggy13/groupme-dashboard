@@ -42,7 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         {self ? (
           <article className="recap-card card">
             <div className="recap-card-top">
-              <Avatar name={self.name} initials={self.initials} color={self.color} size="lg" />
+              <Avatar name={self.name} initials={self.initials} color={self.color} src={self.avatarUrl} size="lg" />
               <div><h2>Your recap</h2><p>{fullNumber(self.messages)} messages this period</p></div>
             </div>
             <p className="recap-rank">You&apos;re <span>#{self.rank}</span></p>
@@ -90,7 +90,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
             {podium.map((member, index) => (
               <li className="podium-person" key={member.id}>
                 <Link href={withPeriodSelection(`/people/${member.id}`, periodSelection)}>
-                  <Avatar name={member.name} initials={member.initials} color={member.color} size={index === 0 ? "lg" : "md"} />
+                  <Avatar name={member.name} initials={member.initials} color={member.color} src={member.avatarUrl} size={index === 0 ? "lg" : "md"} />
                   <span className="podium-place">#{index + 1}</span>
                   <strong>{member.name}</strong>
                   <small>{compactNumber(member.messages)} messages</small>

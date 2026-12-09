@@ -42,6 +42,8 @@ export interface DetectedMember {
   source_user_id: string;
   display_name: string;
   message_count: number;
+  /** GroupMe profile photo (https://i.groupme.com only), or null. */
+  avatar_url: string | null;
 }
 
 export interface ImportPreview {

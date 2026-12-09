@@ -38,7 +38,7 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
                 {members.length > 0 ? (
                   <div className="award-holder">
                     <span className="award-avatars">
-                      {members.map((member) => <Avatar key={member.id} name={member.name} initials={member.initials} color={member.color} size="sm" />)}
+                      {members.map((member) => <Avatar key={member.id} name={member.name} initials={member.initials} color={member.color} src={member.avatarUrl} size="sm" />)}
                     </span>
                     <span className="award-holder-text">
                       {members.map((member, index) => (

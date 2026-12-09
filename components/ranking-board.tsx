@@ -49,7 +49,7 @@ export function RankingBoard({ members, selfId, periodSelection }: { members: Me
             <li key={member.id}>
               <Link className={isSelf ? "ranking-row card is-self" : "ranking-row card"} href={withPeriodSelection(`/people/${member.id}`, periodSelection)}>
                 <span className="rank-number">{index + 1}</span>
-                <Avatar name={member.name} initials={member.initials} color={member.color} />
+                <Avatar name={member.name} initials={member.initials} color={member.color} src={member.avatarUrl} />
                 <span className="ranking-name">
                   <strong>{member.name}{isSelf && <span className="self-pill">You</span>}</strong>
                   <span className="ranking-bar" aria-hidden="true"><span style={{ width: `${Math.max((value / max) * 100, 2)}%` }} /></span>
