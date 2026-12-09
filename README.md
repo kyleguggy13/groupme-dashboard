@@ -27,6 +27,10 @@ Anyone can sign in with Google. A Google account that isn't in the group sees **
 
 **Recap → You** (`/recap/me`) plays a Recap about the signed-in member: their messages and share of the chat, rank, rhythm, streak, most-liked message, likes and reactions on their messages, who likes them most and who they like most, mentions and replies, and any group awards they won. It opens on the GroupMe member linked to their account; an unlinked account sees how to get linked. Any member can also open anyone else's with the picker, like the People pages. It's built by `get_member_recap` (migration `202612090004_member_recap.sql`).
 
+### Awards
+
+**Recap → Awards** (`/recap/awards`) lists all 13 awards Recap hands out, what earns each one, and who holds it in the chosen period. The list lives in `lib/awards.ts`, which the personal Recap's awards slide uses too.
+
 The service-role key is used only by the one-time server-side setup endpoint. It must never use the `NEXT_PUBLIC_` prefix.
 
 ## Commands
