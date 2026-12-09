@@ -16,42 +16,38 @@ export const metadata = { title: "Your Recap" };
 
 /**
  * The signed-in member's own Recap, built from the GroupMe member linked to their account.
- * Owners and admins can also preview anyone's with ?member=; the database refuses that for
- * everyone else, and this page ignores ?member= for them.
+ * Any member can also open someone else's with ?member=, like the People pages.
  */
 export default async function MyRecapPage({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string; member?: string }> }) {
   const viewer = await getViewer();
   const { period, from, to, member } = await searchParams;
   const selection = { period, from, to };
-  const canPreview = viewer.role === "owner" || viewer.role === "admin";
-  const memberId = (canPreview && member) || viewer.sourceMemberId || null;
+  const memberId = member || viewer.sourceMemberId || null;
   const previewing = Boolean(memberId && memberId !== viewer.sourceMemberId);
 
-  let pickable: Array<{ id: string; name: string }> = [];
-  if (canPreview) {
-    const sources = await getSourceMembers(viewer);
-    const excluded = new Set(sources.excluded);
-    pickable = sources.members.filter((row) => !excluded.has(row.id) && row.id !== viewer.sourceMemberId);
-  }
+  const sources = await getSourceMembers(viewer);
+  const excluded = new Set(sources.excluded);
+  const pickable = sources.members.filter((row) => !excluded.has(row.id) && row.id !== viewer.sourceMemberId);
   const switcher = (
     <RecapSwitch active="you" selection={selection}>
-      {canPreview && pickable.length > 0 && (
+      {pickable.length > 0 && (
         <Suspense><MemberFilter members={pickable} label="Viewing" allLabel={viewer.sourceMemberId ? "Me" : "Pick someone"} /></Suspense>
       )}
     </RecapSwitch>
   );
 
+  const canLink = viewer.role === "owner" || viewer.role === "admin";
   if (!memberId) {
     return (
       <div className="page-wrap">
         {switcher}
         <PageHeader eyebrow={viewer.groupName} title="Your Recap" />
         <EmptyState title="Your GroupMe account isn't linked yet">
-          {canPreview
-            ? "Pick which GroupMe member is you in Settings to get your own Recap. You can also preview anyone's Recap with the picker above."
-            : "Ask the group owner to link your GroupMe account. Your own Recap shows up here once they do."}
+          {canLink
+            ? "Pick which GroupMe member is you in Settings to get your own Recap. You can still open anyone's Recap with the picker above."
+            : "Ask the group owner to link your GroupMe account. Your own Recap shows up here once they do. You can still open anyone's Recap with the picker above."}
         </EmptyState>
-        {canPreview && (
+        {canLink && (
           <Link className="button button-light" href={withPeriodSelection("/admin", selection) + "#group-access"}>Link my GroupMe account <ArrowRight size={15} aria-hidden="true" /></Link>
         )}
       </div>
@@ -102,7 +98,7 @@ export default async function MyRecapPage({ searchParams }: { searchParams: Prom
         header={(
           <>
             {switcher}
-            {previewing && <p className="recap-preview-note">You&apos;re previewing {recap.member.name}&apos;s Recap. It speaks to them as &ldquo;you&rdquo;.</p>}
+            {previewing && <p className="recap-preview-note">You&apos;re viewing {recap.member.name}&apos;s Recap. It speaks to them as &ldquo;you&rdquo;.</p>}
           </>
         )}
       />

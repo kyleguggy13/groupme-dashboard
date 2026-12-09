@@ -7,9 +7,9 @@
 -- no re-import. Fields that come from likers, mentions, replies, length and
 -- attachments are empty for imports made before metrics_version 2.
 --
--- Who can see what: a member can load only the GroupMe member linked to their
--- own account. Owners and admins can load any member, to preview a Recap.
--- With no p_member_id the caller's own linked member is used.
+-- Who can see what: any active member of the group can load any member's
+-- Recap, like the People pages. With no p_member_id the caller's own linked
+-- member is used.
 
 create or replace function public.get_member_recap(
   p_group_id uuid,
@@ -49,10 +49,6 @@ begin
   v_member := coalesce(p_member_id, v_own);
   if v_member is null then
     raise exception 'Your GroupMe account is not linked yet.' using errcode = 'P0002';
-  end if;
-  if v_member is distinct from v_own
-     and not (select private.has_group_role(p_group_id, array['owner','admin']::public.member_role[])) then
-    raise exception 'You can only see your own Recap.' using errcode = '42501';
   end if;
 
   select coalesce(s.display_name_override, s.latest_export_name) into v_name

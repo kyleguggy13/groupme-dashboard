@@ -59,7 +59,7 @@ function Bars({ values, highlight, labels, className }: { values: number[]; high
 function ShareButton({ title, label }: { title: string; label: string }) {
   const [copied, setCopied] = useState(false);
   async function share() {
-    // A preview of someone else's Recap opens the reader's own, so drop the member choice.
+    // The shared link opens each reader's own Recap, so drop the member choice.
     const link = new URL(window.location.href);
     link.searchParams.delete("member");
     const url = link.toString();
