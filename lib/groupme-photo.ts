@@ -16,3 +16,8 @@ export function groupmePhoto(value: unknown): string | null {
     return null;
   }
 }
+
+/** GroupMe's 60×60 thumbnail of a photo (about 2 KB): the same URL with ".avatar" added. */
+export function groupmeThumbnail(photo: string): string {
+  return /\.(avatar|preview|large)$/.test(photo) ? photo : `${photo}.avatar`;
+}

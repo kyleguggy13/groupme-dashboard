@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, FileArchive, LockKeyhole, UploadCloud, XCircle } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { dropDeadPhotos } from "@/lib/import/check-photos";
 import { createClient } from "@/lib/supabase/client";
 import { isDemoMode } from "@/lib/supabase/env";
 import type { ImportPreview, ImportWorkerResponse, SanitizedEvent, SanitizedMessage } from "@/lib/import/types";
@@ -20,8 +21,15 @@ export function ImportWizard({ viewer, defaultExcluded = [] }: { viewer: Viewer;
   function choose(file?: File) {
     if (!file) return; workerRef.current?.terminate(); messageRows.current = []; eventRows.current = []; setPreview(null); setProgress(0); setError(""); setStatus("parsing");
     const worker = new Worker(new URL("../workers/import.worker.ts", import.meta.url), { type: "module" }); workerRef.current = worker;
-    worker.onmessage = (event: MessageEvent<ImportWorkerResponse>) => { const data = event.data; if (data.type === "progress") setProgress(data.progress); else if (data.type === "message-batch") { messageRows.current.push(...data.messages); eventRows.current.push(...data.events); } else if (data.type === "complete") { setPreview(data.preview); setIncluded(new Set(data.preview.members.filter((member)=>!defaultExcluded.includes(member.source_user_id)).map((member) => member.source_user_id))); setStatus("preview"); worker.terminate(); } else { setError(data.error); setStatus("error"); worker.terminate(); } };
+    worker.onmessage = (event: MessageEvent<ImportWorkerResponse>) => { const data = event.data; if (data.type === "progress") setProgress(data.progress); else if (data.type === "message-batch") { messageRows.current.push(...data.messages); eventRows.current.push(...data.events); } else if (data.type === "complete") { worker.terminate(); void showPreview(worker, data.preview); } else { setError(data.error); setStatus("error"); worker.terminate(); } };
     worker.onerror = () => { setError("The browser could not process this export."); setStatus("error"); worker.terminate(); }; worker.postMessage({ file });
+  }
+
+  /** Drops links to deleted GroupMe photos, then shows the preview (unless another file was chosen meanwhile). */
+  async function showPreview(worker: Worker, parsed: ImportPreview) {
+    const members = await dropDeadPhotos(parsed.members);
+    if (workerRef.current !== worker) return;
+    setPreview({ ...parsed, members }); setIncluded(new Set(members.filter((member)=>!defaultExcluded.includes(member.source_user_id)).map((member) => member.source_user_id))); setStatus("preview");
   }
 
   async function commit() {
